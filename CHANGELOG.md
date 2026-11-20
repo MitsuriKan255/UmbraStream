@@ -1,5 +1,9 @@
 # Cambios de NovaStream
 
+## 0.3.5
+
+- Añade **Buscar actualizaciones** al menú nativo de macOS y a la bandeja de Windows. Abre las publicaciones privadas de GitHub en el navegador habitual de macOS o en Edge en Windows.
+
 ## 0.3.4
 
 - Distribución limpia de macOS para Apple Silicon e Intel. Incluye una app de barra de menús y un entorno de ejecución propio.

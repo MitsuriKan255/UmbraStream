@@ -116,6 +116,10 @@ En Windows, el modo automático intenta Intel Quick Sync y AMD AMF según el có
 3. Coloca en su subdirectorio `download` los paquetes oficiales extraídos de Node.js v26.13.1, el SDK de .NET y los motores de Prisma correspondientes a `node_modules/.prisma/client`. Verifica los archivos descargados con las sumas de sus respectivos proveedores.
 4. Ejecuta `node scripts/assemble-portable.mjs /ruta/temporal`. Copia la carpeta `windows/runtime` junto al ejecutable. Para firmar y compilar la app de macOS, ejecuta `NOVA_MAC_RUNTIME_DIR=/ruta/temporal/mac-runtime NOVA_MAC_APP_OUTPUT=/destino/NovaStream.app npm run build:mac`.
 
+### Publicar una actualización
+
+Incrementa la versión y añade las novedades al inicio de `CHANGELOG.md`. Tras verificar las compilaciones, sube el código al repositorio privado y crea una etiqueta y una publicación nuevas para esa versión. Adjunta los ZIP de macOS y Windows, sus sumas SHA-256 y las notas de cambios. Mantén las etiquetas y publicaciones anteriores disponibles.
+
 ## Desarrollo y pruebas
 
 Una vez configurado `.env` y aplicadas las migraciones, arranca la API de desarrollo.

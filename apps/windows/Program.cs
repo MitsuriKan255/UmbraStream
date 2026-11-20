@@ -36,6 +36,8 @@ internal sealed record Preferences(int Port = 4330, string Browser = "");
 
 internal sealed class Tray : ApplicationContext
 {
+    private const string EdgeExecutable = @"Microsoft\Edge\Application\msedge.exe";
+    private const string ReleasesUrl = "https://github.com/MitsuriKan255/NovaStream/releases";
     private readonly string root = Path.Combine(AppContext.BaseDirectory, "runtime");
     private readonly string state = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NovaStream");
     private readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = TimeSpan.FromSeconds(2) };
@@ -69,7 +71,8 @@ internal sealed class Tray : ApplicationContext
         icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath) ?? (Icon)SystemIcons.Application.Clone();
         var menu = new ContextMenuStrip();
         menu.Items.AddRange([status, new ToolStripSeparator(), browser, webApp,
-            new ToolStripMenuItem("Mostrar logs", null, (_, _) => ShowLogs()), restart, new ToolStripSeparator(), preferencesItem, quit]);
+            new ToolStripMenuItem("Mostrar logs", null, (_, _) => ShowLogs()), restart, new ToolStripSeparator(), preferencesItem,
+            new ToolStripMenuItem("Buscar actualizaciones", null, (_, _) => CheckForUpdates()), quit]);
         tray = new NotifyIcon { Text = "NovaStream", Icon = icon, Visible = true, ContextMenuStrip = menu };
         browser.Click += (_, _) => OpenBrowser(false);
         webApp.Click += (_, _) => OpenBrowser(true);
@@ -302,7 +305,11 @@ internal sealed class Tray : ApplicationContext
     private string? FindChromium()
     {
         if (!string.IsNullOrWhiteSpace(prefs.Browser)) return File.Exists(prefs.Browser) ? prefs.Browser : null;
-        string[] bins = [@"Microsoft\Edge\Application\msedge.exe", @"Google\Chrome\Application\chrome.exe", @"Chromium\Application\chrome.exe"];
+        return FindInstalledBrowser(EdgeExecutable, @"Google\Chrome\Application\chrome.exe", @"Chromium\Application\chrome.exe");
+    }
+
+    private static string? FindInstalledBrowser(params string[] bins)
+    {
         return new[] { Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.LocalApplicationData }
             .Select(Environment.GetFolderPath).Where(directory => directory.Length != 0)
             .SelectMany(directory => bins.Select(bin => Path.Combine(directory, bin))).FirstOrDefault(File.Exists);
@@ -327,6 +334,24 @@ internal sealed class Tray : ApplicationContext
             browserGroup.LaunchBrowser(chromium, [
                 "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check", "--app=" + Address
             ]);
+        }
+        catch (Exception error) { ShowError(error.Message); }
+    }
+
+    private void CheckForUpdates()
+    {
+        try
+        {
+            var edge = FindInstalledBrowser(EdgeExecutable);
+            if (edge is null)
+            {
+                Process.Start(new ProcessStartInfo(ReleasesUrl) { UseShellExecute = true })?.Dispose();
+                return;
+            }
+
+            var browserStart = new ProcessStartInfo(edge) { UseShellExecute = false };
+            browserStart.ArgumentList.Add(ReleasesUrl);
+            Process.Start(browserStart)?.Dispose();
         }
         catch (Exception error) { ShowError(error.Message); }
     }

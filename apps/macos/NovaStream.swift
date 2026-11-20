@@ -48,6 +48,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
         add(to: menu, key: "restart", title: "Reiniciar servidor", action: #selector(restart), shortcut: "r")
         menu.addItem(.separator())
         add(to: menu, key: "settings", title: "Preferencias…", action: #selector(openPreferences), shortcut: ",")
+        add(to: menu, key: "updates", title: "Buscar actualizaciones", action: #selector(checkForUpdates), shortcut: "")
         add(to: menu, key: "quit", title: "Salir de NovaStream", action: #selector(quit), shortcut: "q")
         item.menu = menu
         statusItem = item
@@ -74,6 +75,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
         actions["browser"]?.isEnabled = state.ready && !shuttingDown
         actions["web"]?.isEnabled = state.ready && !shuttingDown
         actions["settings"]?.isEnabled = !shuttingDown
+        actions["updates"]?.isEnabled = !shuttingDown
         actions["quit"]?.isEnabled = !shuttingDown
         actions["restart"]?.title = state.ready || server.ownsServer ? "Reiniciar servidor" : "Iniciar servidor"
         let external: Bool
@@ -90,6 +92,14 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
     @objc private func openWeb() {
         guard let address = server.url else { return }
         do { try server.webApp(at: address) } catch { showError(error) }
+    }
+
+    @objc private func checkForUpdates() {
+        guard let releases = URL(string: "https://github.com/MitsuriKan255/NovaStream/releases"),
+              NSWorkspace.shared.open(releases) else {
+            showError(Problem.message("No se pudo abrir la página de actualizaciones de NovaStream."))
+            return
+        }
     }
 
     @objc private func openLogs() {

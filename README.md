@@ -39,14 +39,16 @@ Las distribuciones incluyen el entorno del servidor y escuchan en `http://127.0.
 
 Puedes comprobar el rendimiento desde **Administración → Reproducción** y **Diagnóstico de vídeo**. La disponibilidad de H.264, HEVC y AV1 hasta 2160p depende de los códecs que admitan el equipo, sus controladores y el navegador. El modo automático puede recurrir a la CPU.
 
-**Estado de la v0.3.4.** El arranque limpio se verificó en macOS con Apple Silicon e Intel mediante Rosetta. La compilación de Windows es preliminar y queda pendiente su validación en equipos físicos.
+**Estado de pruebas.** El arranque limpio se verificó en macOS con Apple Silicon e Intel mediante Rosetta. La compilación de Windows es preliminar y queda pendiente su validación en equipos físicos.
 
 ## Actualizar y conservar los datos
 
-1. Crea una copia desde **Administración → Copias de seguridad** y cierra el servidor con **Salir de NovaStream**.
-2. Descarga la nueva versión desde **Releases**.
-3. En macOS, reemplaza `NovaStream.app`. En Windows, extrae la distribución completa y sustituye también `runtime`.
+1. Crea una copia desde **Administración → Copias de seguridad**.
+2. Abre **Buscar actualizaciones** desde el icono de NovaStream en la barra de menús o la bandeja del sistema. Descarga la nueva versión desde GitHub. [Releases de NovaStream](https://github.com/MitsuriKan255/NovaStream/releases)
+3. Cierra el servidor con **Salir de NovaStream**. En macOS, reemplaza `NovaStream.app`. En Windows, extrae la distribución completa y sustituye también `runtime`.
 4. Abre NovaStream. La aplicación reutiliza la configuración y las cuentas de la instalación.
+
+En macOS se abre el navegador predeterminado. En Windows se abre Edge si está instalado y, si no, el navegador predeterminado. Usa tu sesión habitual de GitHub con acceso al repositorio privado. La descarga y la instalación son manuales.
 
 Los datos de las ediciones descargables se guardan en `~/Library/Application Support/NovaStream` en macOS y `%LOCALAPPDATA%\NovaStream` en Windows. Conserva esas carpetas al actualizar.
 
