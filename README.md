@@ -50,7 +50,7 @@ Puedes comprobar el rendimiento desde **Administración → Reproducción** y **
 
 Desde la 0.3.9, el menú **Buscar actualizaciones** consulta las releases públicas de [NovaStream-Downloads](https://github.com/MitsuriKan255/NovaStream-Downloads/releases) y muestra la versión y sus novedades. Pulsa **Actualizar y reiniciar** para descargar el paquete, verificar su huella SHA-256 e instalarlo.
 
-Si vienes de la 0.3.8 o anterior, instala la 0.3.9 una vez a mano: guarda una copia desde **Administración → Copias de seguridad**, cierra NovaStream y reemplaza la app de macOS o el ejecutable y la carpeta `runtime` en Windows. Las instalaciones de macOS que arrancan un proyecto local usan el ZIP `macOS-project-universal` junto a su `.env`.
+Desde la 0.5.0, NovaStream Server y NovaStream Player comprueban cada día si hay una versión nueva y se actualizan con **Actualizar y reiniciar**, sin volver a descargar el instalador.
 
 Los datos de las ediciones descargables se guardan en `~/Library/Application Support/NovaStream` en macOS y `%LOCALAPPDATA%\NovaStream` en Windows. Conserva esas carpetas al actualizar.
 

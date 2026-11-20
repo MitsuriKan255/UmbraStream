@@ -6,41 +6,11 @@ struct NovaStreamLauncher {
     @MainActor
     static func main() {
         let app = NSApplication.shared
-        if let reason = unsupportedMac() {
-            // An Intel Mac updating from 0.3.9 sees the failure and restores 0.3.9 by itself.
-            if let startup = UpdateStartup() {
-                startup.report("failed")
-                exit(1)
-            }
-            app.setActivationPolicy(.regular)
-            NSApp.activate(ignoringOtherApps: true)
-            let alert = NSAlert()
-            alert.alertStyle = .warning
-            alert.messageText = "Esta versión de NovaStream necesita un Mac con Apple Silicon"
-            alert.informativeText = reason
-            alert.runModal()
-            exit(1)
-        }
         app.setActivationPolicy(.accessory)
         let delegate = LauncherDelegate()
         app.delegate = delegate
         app.run()
         withExtendedLifetime(delegate) {}
-    }
-
-    /// The downloadable editions only ship Node.js for Apple Silicon.
-    static func unsupportedMac() -> String? {
-        guard Bundle.main.object(forInfoDictionaryKey: "NovaPortable") as? Bool == true else { return nil }
-        #if arch(x86_64)
-        var translated: Int32 = 0
-        var size = MemoryLayout<Int32>.size
-        if sysctlbyname("sysctl.proc_translated", &translated, &size, nil, 0) == 0, translated == 1 {
-            return "NovaStream se ha abierto con Rosetta. Desmarca «Abrir con Rosetta» en Obtener información de NovaStream.app y vuelve a abrirla."
-        }
-        return "Los Mac con Intel pueden seguir usando NovaStream 0.3.9, la última versión compatible. Descárgala desde las releases de NovaStream-Downloads."
-        #else
-        return nil
-        #endif
     }
 }
 
@@ -52,12 +22,10 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
         let runtime = bundle.bundleURL.appendingPathComponent("Contents/Resources/runtime", isDirectory: true)
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("NovaStream", isDirectory: true)
-        let project = bundle.bundleURL.deletingLastPathComponent()
-        let managedProject = bundle.object(forInfoDictionaryKey: "NovaProject") as? Bool == true
-        return Server(root: portable ? runtime : project,
+        // Sin runtime propio (npm run build:mac) la app arranca el proyecto de su carpeta con el Node.js del sistema.
+        return Server(root: portable ? runtime : bundle.bundleURL.deletingLastPathComponent(),
             processLauncher: bundle.bundleURL.appendingPathComponent("Contents/MacOS/NovaProcess"),
-            stateDirectory: managedProject ? project.appendingPathComponent("data/macos") : (portable ? support : nil),
-            projectDirectory: managedProject ? project : nil)
+            stateDirectory: portable ? support : nil)
     }()
     private var statusItem: NSStatusItem?
     private var logs: LogsWindow?
@@ -162,7 +130,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
             do {
                 let bundle = Bundle.main
                 guard let (command, current, type) = updateContext() else {
-                    throw Problem.message("No se pudo identificar esta instalación de NovaStream.")
+                    throw Problem.message("Las actualizaciones automáticas son para NovaStream Server instalado con el instalador. Esta copia se actualiza recompilando el proyecto.")
                 }
                 progress.show("Buscando actualizaciones…")
                 let release = try await command.request(["check", current, type])
@@ -220,10 +188,11 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
         }
     }
 
+    /// Solo la app instalada con el instalador se actualiza sola; la de desarrollo se recompila desde el proyecto.
     private func updateContext() -> (UpdateCommand, String, String)? {
         let bundle = Bundle.main
-        let type = (bundle.bundleIdentifier == "local.novastream.portable") ? "mac" : "project"
-        guard let node = server.nodePath,
+        let type = "mac"
+        guard bundle.bundleIdentifier == "local.novastream.portable", let node = server.nodePath,
               let current = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else { return nil }
         return (UpdateCommand(node: node, script: server.root.appendingPathComponent("scripts/update.mjs").path), current, type)
     }

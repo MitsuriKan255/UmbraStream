@@ -35,7 +35,6 @@ const placeholder = '- (describe los cambios)';
 const editions = [
   // Paquetes del actualizador automático. Las personas descargan los instaladores (.pkg y .exe) que se crean a partir de ellos.
   { key: 'mac', asset: 'macOS-universal', leeme: 'macos.txt', bundleId: 'local.novastream.portable', app: 'NovaStream.app' },
-  { key: 'project', asset: 'macOS-project-universal', leeme: 'macos-project.txt', bundleId: 'local.novastream.menubar', app: 'NovaStream.app' },
   { key: 'player', asset: 'Player-macOS', leeme: 'player.txt', bundleId: 'local.novastream.player', app: 'NovaStream Player.app' },
   { key: 'windows', asset: 'Windows-x64', leeme: 'windows.txt' },
   { key: 'winplayer', asset: 'Player-Windows-x64', leeme: 'player-windows.txt' }
@@ -214,9 +213,7 @@ async function buildAll(version, stage) {
 
   step('Compilando las apps de macOS');
   await mkdir(join(stage, 'mac'), { recursive: true });
-  await mkdir(join(stage, 'project'), { recursive: true });
   await exec('sh', ['scripts/build-macos.sh'], { env: { NOVA_MAC_RUNTIME_DIR: join(stage, 'mac-runtime'), NOVA_MAC_APP_OUTPUT: join(stage, 'mac', 'NovaStream.app') } });
-  await exec('sh', ['scripts/build-macos.sh'], { env: { NOVA_MAC_RUNTIME_DIR: join(stage, 'mac-runtime'), NOVA_MAC_APP_OUTPUT: join(stage, 'project', 'NovaStream.app'), NOVA_MAC_PROJECT_BUILD: '1' } });
 
   step('Compilando NovaStream Player');
   await exec('sh', ['scripts/build-player.sh'], { env: { NOVA_PLAYER_OUTPUT: join(stage, 'player', 'NovaStream Player.app') } });
@@ -311,22 +308,6 @@ async function smoke(runtime, label) {
   }
 }
 
-// Un Mac con Intel que actualiza desde la 0.3.9 debe indicar que el arranque falló para que se recupere la 0.3.9.
-async function intelRefusesUpdate(launcher) {
-  const folder = await mkdtemp(join(cache, 'intel-'));
-  const status = join(folder, 'launch.json');
-  try {
-    const child = spawn('/usr/bin/arch', ['-x86_64', launcher, '--nova-update-status', status], { stdio: 'ignore' });
-    const code = await Promise.race([new Promise(ok => child.once('exit', ok)), sleep(20000).then(() => 'timeout')]);
-    if (code === 'timeout') { child.kill('SIGKILL'); throw new Error('En Intel, la app no se cerró al rechazar la actualización'); }
-    const result = JSON.parse(await readFile(status, 'utf8'));
-    if (result.state !== 'failed') throw new Error('En Intel, la app indicó «' + result.state + '» en lugar de «failed»');
-    console.log('  ✓ en un Mac Intel la actualización se rechaza y se recupera la 0.3.9');
-  } finally {
-    await rm(folder, { recursive: true, force: true });
-  }
-}
-
 async function verify(version, zips) {
   step('Verificando los ZIP');
   for (const { edition, zip } of zips) {
@@ -369,15 +350,11 @@ async function verify(version, zips) {
         }
         runtime = join(app, 'Contents', 'Resources', 'runtime');
         if (await exists(join(runtime, 'bin', 'node-x64'))) throw new Error(edition.asset + ' aún incluye Node.js para Intel');
-        const launcher = join(app, 'Contents', 'MacOS', 'NovaStream');
-        const slices = (await exec('/usr/bin/lipo', ['-archs', launcher], { capture: true })).trim().split(/\s+/);
-        if (!slices.includes('arm64') || !slices.includes('x86_64')) throw new Error(edition.asset + ': el lanzador debe ser universal para avisar a los Mac Intel');
-        if (edition.key === 'mac') {
-          await smoke(runtime, 'Apple Silicon');
-          const rosetta = await exec('/usr/bin/arch', ['-x86_64', '/usr/bin/true']).then(() => true, () => false);
-          if (rosetta) await intelRefusesUpdate(launcher);
-          else console.log('  · Rosetta no está instalado: se omite la prueba del aviso para Intel');
+        for (const binary of ['NovaStream', 'NovaProcess']) {
+          const slices = (await exec('/usr/bin/lipo', ['-archs', join(app, 'Contents', 'MacOS', binary)], { capture: true })).trim();
+          if (slices !== 'arm64') throw new Error(edition.asset + ': ' + binary + ' debe ser solo para Apple Silicon (tiene ' + slices + ')');
         }
+        await smoke(runtime, 'Apple Silicon');
       }
       const inner = JSON.parse(await readFile(join(runtime, 'package.json'), 'utf8')).version;
       if (inner !== version) throw new Error(edition.asset + ': el runtime indica la versión ' + inner);
@@ -460,7 +437,7 @@ async function publish(version, notes, output, zips, installers) {
 
   step('Comprobando que el actualizador encuentra la versión');
   const releases = JSON.parse(await exec('gh', ['api', 'repos/' + downloadsRepo + '/releases?per_page=100'], { capture: true }));
-  for (const type of ['mac', 'project', 'windows']) {
+  for (const type of ['mac', 'windows']) {
     const result = selectUpdate(releases, '0.0.1', type);
     if (result.state !== 'available' || result.version !== version) throw new Error('El actualizador no ve ' + version + ' para ' + type + ': ' + result.state);
   }

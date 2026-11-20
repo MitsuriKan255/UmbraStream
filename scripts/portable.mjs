@@ -142,27 +142,6 @@ async function mediaTools(state, config) {
   } finally { await rm(work, { recursive: true, force: true }); }
 }
 
-async function projectRuntime(project) {
-  if (!isAbsolute(project)) throw new Error('La carpeta del proyecto no es válida.');
-  const values = parse(await readFile(join(project, '.env'), 'utf8'));
-  for (const [key, value] of Object.entries(values)) process.env[key] ??= value;
-  process.env.DATA_DIR = resolve(project, process.env.DATA_DIR ?? './data');
-  const databaseUrl = process.env.DATABASE_URL ?? 'file:./data/novastream.db';
-  if (!databaseUrl.startsWith('file:')) throw new Error('La base de datos del proyecto debe ser un archivo SQLite.');
-  const [file, query] = databaseUrl.slice(5).split('?');
-  const database = resolve(project, file);
-  process.env.DATABASE_URL = 'file:' + database + (query ? '?' + query : '');
-  const { loadConfig } = await import('../apps/server/dist/config.js');
-  const config = loadConfig();
-  if (process.argv.includes('--info')) {
-    const host = config.HOST === '0.0.0.0' ? '127.0.0.1' : config.HOST === '::' ? '::1' : config.HOST;
-    process.stdout.write(JSON.stringify({ url: new URL('http://' + (host.includes(':') ? '[' + host + ']' : host) + ':' + config.PORT + '/').href }));
-  } else {
-    await migrate(database);
-    await import('../apps/server/dist/main.js');
-  }
-}
-
 async function portableRuntime() {
   const { state, config, port } = await settings();
   if (process.argv.includes('--info')) {
@@ -192,9 +171,7 @@ async function portableRuntime() {
 }
 
 try {
-  const project = process.env.NOVASTREAM_PROJECT_DIRECTORY;
-  if (project && !windows) await projectRuntime(project);
-  else await portableRuntime();
+  await portableRuntime();
 } catch (error) {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;

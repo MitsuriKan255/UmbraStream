@@ -12,10 +12,9 @@ import { promisify } from 'node:util';
 const repository = 'MitsuriKan255/NovaStream-Downloads';
 const releases = 'https://github.com/' + repository + '/releases';
 const api = 'https://api.github.com/repos/' + repository + '/releases';
-// Los nombres «universal» se mantienen para que la 0.3.9 encuentre las versiones nuevas, aunque desde la 0.4 solo incluyen Apple Silicon.
+// Los nombres de los paquetes no cambian: las versiones ya instaladas los buscan así. «macOS-universal» solo incluye Apple Silicon.
 const platform = {
   mac: { name: 'macOS-universal', files: ['NovaStream.app'], id: 'local.novastream.portable' },
-  project: { name: 'macOS-project-universal', files: ['NovaStream.app'], id: 'local.novastream.menubar' },
   windows: { name: 'Windows-x64', files: ['NovaStream.exe', 'runtime'] }
 };
 const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;

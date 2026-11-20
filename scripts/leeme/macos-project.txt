@@ -1,9 +1,0 @@
-NovaStream {{version}} para un proyecto local de macOS
-
-Esta edición requiere un proyecto local de NovaStream con su .env. Cierra la app anterior y coloca NovaStream.app junto al .env del proyecto. Conserva la configuración, el directorio de datos y el perfil de macOS de ese proyecto. Incluye Node.js y el servidor. Requiere un Mac con Apple Silicon.
-
-Para una instalación nueva, usa el archivo macOS-universal.zip.
-
-Desde el menú «Buscar actualizaciones» puedes comprobar las novedades y pulsar «Actualizar y reiniciar» para instalar la versión nueva.
-
-En Administración → Bibliotecas puedes explorar las carpetas del servidor o pegar su ruta, y elegir opciones por biblioteca.

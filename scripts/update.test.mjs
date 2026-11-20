@@ -20,14 +20,14 @@ test('compara versiones numéricas e incluye publicaciones preliminares', () => 
 });
 
 test('requiere el paquete de la edición, publicado y verificable', () => {
-  const draft = { ...release('0.3.9', 'macOS-project-universal'), draft: true };
-  const invalid = release('0.3.8', 'macOS-project-universal');
+  const draft = { ...release('0.3.9', 'macOS-universal'), draft: true };
+  const invalid = release('0.3.8', 'macOS-universal');
   invalid.assets[0].browser_download_url = 'https://example.org/copia.zip';
-  const privateRepo = release('0.3.10', 'macOS-project-universal');
+  const privateRepo = release('0.3.10', 'macOS-universal');
   privateRepo.assets[0].browser_download_url = privateRepo.assets[0].browser_download_url.replace('NovaStream-Downloads/', 'NovaStream/');
-  const valid = release('0.3.7', 'macOS-project-universal');
-  assert.equal(selectUpdate([draft, invalid, privateRepo, valid], '0.3.6', 'project').version, '0.3.7');
-  assert.deepEqual(selectUpdate([release('0.3.9')], '0.3.6', 'project'), { state: 'missing' });
+  const valid = release('0.3.7', 'macOS-universal');
+  assert.equal(selectUpdate([draft, invalid, privateRepo, valid], '0.3.6', 'mac').version, '0.3.7');
+  assert.deepEqual(selectUpdate([release('0.3.9', 'Windows-x64')], '0.3.6', 'mac'), { state: 'missing' });
 });
 
 test('recupera app y runtime si la actualización falla al arrancar o al reemplazar los archivos', async () => {

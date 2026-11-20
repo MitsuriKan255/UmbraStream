@@ -107,7 +107,7 @@ Para recuperar una copia, detén NovaStream y descomprime el archivo en una carp
 
 ## Distribuciones limpias
 
-La edición de macOS usa una app de barra de menús para Apple Silicon y la de Windows 11 x64 (Intel o AMD) un ejecutable autocontenido con bandeja del sistema. Desde la 0.4 el runtime de macOS solo incluye Apple Silicon. El lanzador sigue siendo universal para que un Mac con Intel muestre un aviso o, si actualiza desde la 0.3.9, indique un arranque fallido y se recupere la 0.3.9. Los ZIP conservan el nombre «universal» para que el actualizador de la 0.3.9 encuentre las versiones nuevas. Ambas incluyen Node.js y las dependencias del servidor. El primer uso crea una biblioteca y una cuenta desde cero en el perfil personal del sistema. FFmpeg y FFprobe se buscan en las rutas habituales o se descargan con una suma verificada.
+La edición de macOS usa una app de barra de menús para Apple Silicon y la de Windows 11 x64 (Intel o AMD) un ejecutable autocontenido con bandeja del sistema. La edición de macOS solo funciona en Apple Silicon; su paquete de actualización conserva el nombre «macOS-universal» porque es el que buscan las versiones instaladas. Ambas incluyen Node.js y las dependencias del servidor. El primer uso crea una biblioteca y una cuenta desde cero en el perfil personal del sistema. FFmpeg y FFprobe se buscan en las rutas habituales o se descargan con una suma verificada.
 
 En Windows, el modo automático intenta Intel Quick Sync y AMD AMF según el códec. Si la conversión mediante hardware no arranca, se usa la CPU. Se puede elegir un motor en **Administración → Reproducción** y ejecutar una prueba real a 2160p con los controladores del equipo.
 
@@ -141,7 +141,7 @@ Repite lo anterior. Si el árbol de git está limpio, sube `main` y la etiqueta 
 
 `scripts/build-pkg.sh` crea el instalador de macOS con NovaStream Server y NovaStream Player: solo Apple Silicon, siempre en Aplicaciones, cierra las apps antes de instalar y después las deja a nombre del usuario para que puedan actualizarse solas. `apps/windows-setup` es el instalador de Windows: lleva dentro los paquetes del servidor y del Player, instala en `%LOCALAPPDATA%\Programs\NovaStream`, crea los accesos del menú Inicio y registra el desinstalador. `npm run release` genera y verifica los dos.
 
-Los ZIP de cada versión (`macOS-universal`, `macOS-project-universal`, `Windows-x64`, `Player-macOS` y `Player-Windows-x64`) son los paquetes de los actualizadores automáticos. Conservan sus nombres y su contenido para que las versiones ya instaladas sigan encontrando las nuevas.
+Los ZIP de cada versión (`macOS-universal`, `Windows-x64`, `Player-macOS` y `Player-Windows-x64`) son los paquetes de los actualizadores automáticos. Conservan sus nombres y su contenido para que las versiones ya instaladas sigan encontrando las nuevas.
 
 ### Preparar una distribución a mano
 
@@ -154,7 +154,7 @@ Son los mismos pasos que sigue `npm run release`.
 
 ### Publicar una actualización a mano
 
-Incrementa la versión y añade las novedades al inicio de `CHANGELOG.md`. Tras verificar las compilaciones, sube el código al repositorio privado y crea una etiqueta y una publicación nuevas en NovaStream-Downloads. Adjunta los ZIP, sus sumas SHA-256 y las notas de cambios. El actualizador descubre archivos terminados en `macOS-universal.zip`, `macOS-project-universal.zip` y `Windows-x64.zip` cuyo nombre empieza por `NovaStream-` y la versión de la etiqueta. Genera el paquete de macOS para proyectos locales con el mismo runtime y `NOVA_MAC_PROJECT_BUILD=1`. Mantén las etiquetas y publicaciones anteriores disponibles.
+Incrementa la versión y añade las novedades al inicio de `CHANGELOG.md`. Tras verificar las compilaciones, sube el código al repositorio privado y crea una etiqueta y una publicación nuevas en NovaStream-Downloads. Adjunta los ZIP, sus sumas SHA-256 y las notas de cambios. El actualizador del servidor descubre archivos terminados en `macOS-universal.zip` y `Windows-x64.zip` cuyo nombre empieza por `NovaStream-` y la versión de la etiqueta. Mantén las etiquetas y publicaciones anteriores disponibles.
 
 ## Desarrollo y pruebas
 
@@ -219,8 +219,8 @@ Consulta la [lista de endpoints](docs/API.md) y la [arquitectura](docs/ARQUITECT
 - SQLite está preparado para una sola instancia. PostgreSQL requiere activar otro proveedor y generar migraciones propias.
 - HLS admite H.264, HEVC y AV1 con salida hasta 2160p según el codificador y el navegador. AV1 por CPU, especialmente a 2160p, puede tardar más que la reproducción en tiempo real. Al reanudar o saltar lejos del tramo disponible, la transcodificación empieza cerca del minuto solicitado. Los saltos cortos al final del tramo pueden esperar a que llegue el siguiente segmento. La caché HLS se limpia al reiniciar.
 - VideoToolbox requiere ejecutar NovaStream directamente en macOS con un FFmpeg que lo incluya. La imagen Docker de Linux usa los codificadores de software disponibles en el contenedor.
-- La ficha indica el rango del archivo original. Se conserva el rango PQ o HLG básico cuando HEVC o AV1 pueden codificarlo a 10 bits. La transcodificación no conserva los perfiles dinámicos de Dolby Vision o HDR10+ ni realiza conversión de HDR a SDR.
+- La ficha indica el rango del archivo original. Se conserva el rango PQ o HLG básico cuando HEVC o AV1 pueden codificarlo a 10 bits. La transcodificación no conserva los perfiles dinámicos de Dolby Vision o HDR10+. Cuando la pantalla no admite HDR, convierte a SDR con VideoToolbox en macOS o con `zscale` y `tonemap` si el FFmpeg los incluye.
 - NovaStream puede copiar el vídeo H.264, HEVC o AV1 a HLS/fMP4 sin recomprimirlo si el navegador y los límites de reproducción lo permiten. El audio de HLS usa AAC estéreo.
-- Los subtítulos de texto ASS/SSA se dibujan con sus estilos y fuentes compatibles. WebVTT sirve de alternativa en navegadores donde el renderizador ASS no arranca. Las pistas de subtítulos de imagen quedan fuera de este reproductor.
+- Los subtítulos de texto ASS/SSA se dibujan con sus estilos y fuentes compatibles. WebVTT sirve de alternativa en navegadores donde el renderizador ASS no arranca. Las pistas de imagen (PGS de Blu-ray y VobSub de DVD) se incrustan en el vídeo al transcodificar, así que activarlas obliga a convertir.
 - La vista de fotos reduce los archivos grandes a un máximo de 2560 píxeles de ancho. Las miniaturas de la línea de tiempo se generan bajo demanda y se reutilizan desde la caché.
 - El resultado de las coincidencias externas y la disponibilidad de imágenes dependen de los proveedores. Los archivos NFO prevalecen para sus campos locales y las correcciones del administrador prevalecen sobre el escaneo.
