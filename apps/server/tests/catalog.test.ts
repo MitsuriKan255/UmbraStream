@@ -583,7 +583,7 @@ it('aísla las preferencias y protege los cambios de contraseña', async () => {
   const second = authToken(await req('POST', '/api/auth/login', { username, password: original }, ''));
   expect((await req('GET', '/api/admin/dashboard', undefined, first)).statusCode).toBe(403);
   expect((await req('GET', '/api/admin/storage/cache', undefined, first)).statusCode).toBe(403);
-  expect((await req('GET', '/api/admin/dashboard', undefined, admin)).json()).toMatchObject({ name: 'NovaStream', version: '0.3.6' });
+  expect((await req('GET', '/api/admin/dashboard', undefined, admin)).json()).toMatchObject({ name: 'NovaStream', version: '0.3.7' });
   expect((await req('PATCH', '/api/me/preferences', { theme: 'blue', density: 'compact', pageSize: 48 }, first)).statusCode).toBe(200);
   expect((await req('PATCH', '/api/me/preferences', { subtitleLanguage: 'ja', subtitleMode: 'preferred' }, first)).statusCode).toBe(200);
   expect((await req('GET', '/api/me/preferences', undefined, second)).json().options)
@@ -798,3 +798,45 @@ it('recupera el destacado del Inicio y pagina hasta mil títulos sin perder el r
     await db.$disconnect();
   }
 }, 20000);
+
+it('explora solo las raíces permitidas y aplica los ajustes de cada biblioteca', async () => {
+  expect((await req('GET', '/api/admin/folders', undefined, '')).statusCode).toBe(401);
+  const start = await req('GET', '/api/admin/folders');
+  expect(start.json().entries).toEqual([{ name: root, path: root }]);
+  expect((await req('GET', '/api/admin/folders?path=' + encodeURIComponent(temp))).statusCode).toBe(400);
+  const folder = join(root, 'AJUSTES de biblioteca');
+  const series = join(folder, 'Serie de opciones');
+  await mkdir(series, { recursive: true });
+  await copyFile(join(temp, 'fixture.mp4'), join(series, 'Serie.S01E01-Prueba de opciones.mp4'));
+  await writeFile(join(series, 'tvshow.nfo'), '<tvshow><title>Leído del NFO</title></tvshow>');
+  await symlink(temp, join(folder, 'enlace-directorio'));
+  const listing = await req('GET', '/api/admin/folders?path=' + encodeURIComponent(folder));
+  expect(listing.json()).toMatchObject({ path: folder, selectable: true, parent: root, entries: [{ name: 'Serie de opciones', path: series }] });
+  expect((await req('GET','/api/admin/folders?path=' + encodeURIComponent(join(folder,'enlace-directorio')))).statusCode).toBe(400);
+
+  const created = await req('POST', '/api/libraries', { name: 'Opciones de escaneo', kind: 'show', language: 'ja-JP', roots: [folder],
+    externalMetadata: false, options: { readNfo: false, specialsName: 'Extras de anime', interval: 0, episodeImageSources: [] } });
+  expect(created.statusCode).toBe(201);
+  const library = created.json<Library>();
+  try {
+    await waitForScan(library.id);
+    const scanned = (await req('GET', '/api/media?library=' + library.id)).json().items;
+    expect(scanned).toMatchObject([{ title: 'Serie de opciones', kind: 'show' }]);
+    expect((await req('GET', '/api/media/' + scanned[0].id)).json().specialsName).toBe('Extras de anime');
+    const changed = await req('PATCH','/api/libraries/' + library.id, { options: { readNfo: true, watch: true } });
+    expect(changed.statusCode).toBe(200);
+    expect(changed.json()).toMatchObject({ language: 'ja-JP', externalMetadata: false,
+      options: { readNfo: true, specialsName: 'Extras de anime', interval: 0, episodeImageSources: [] } });
+    await waitForScan(library.id);
+    expect((await req('GET', '/api/media?library=' + library.id)).json().items).toMatchObject([{ title: 'Leído del NFO' }]);
+    if (process.env.NOVA_TEST_FS_WATCH === '1') {
+      await new Promise(resolve => setTimeout(resolve, 250));
+      await writeFile(join(series, 'tvshow.nfo'), '<tvshow><title>Detectado por vigilancia</title></tvshow>');
+      await expect.poll(async () => (await req('GET', '/api/media?library=' + library.id)).json().items[0]?.title,
+        { timeout: 11000, interval: 250 }).toBe('Detectado por vigilancia');
+      await waitForScan(library.id);
+    }
+  } finally {
+    await req('DELETE','/api/libraries/' + library.id);
+  }
+});

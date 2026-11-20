@@ -1,5 +1,11 @@
 # Cambios de NovaStream
 
+## 0.3.7
+
+- Nuevo editor de bibliotecas con secciones de carpetas, escaneo, metadatos e imágenes. Explora las carpetas y unidades del servidor o pega las rutas directamente.
+- Ajustes por biblioteca para vigilancia de cambios, intervalo de escaneo, agrupación de coincidencias y lectura de NFO. Las series pueden personalizar los especiales y usar numeración integrada.
+- Prioridades de proveedores independientes para títulos, episodios y sus imágenes. Las bibliotecas musicales pueden usar MusicBrainz, la etiqueta ARTISTS, separadores de géneros y portadas integradas.
+
 ## 0.3.6
 
 - **Buscar actualizaciones** comprueba la versión desde el menú de macOS o la bandeja de Windows. Con acceso público a GitHub, permite leer las novedades y elegir **Actualizar y reiniciar**.

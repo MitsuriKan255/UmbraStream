@@ -24,7 +24,9 @@ npm start
 
 Abre [NovaStream en este equipo](http://127.0.0.1:4328) y crea tu administrador. Para indexar tu contenido entra en **Administración → Bibliotecas → Nueva biblioteca**, selecciona el tipo apropiado y añade la ruta absoluta de tu propia carpeta multimedia.
 
-La biblioteca se escanea al crearla. Si quieres usar solo los NFO y archivos locales, desmarca **Consultar proveedores externos**. Comprueba el resultado en **Administración → Tareas**.
+La biblioteca se escanea al crearla. **Explorar carpetas** lista ubicaciones del sistema del servidor y respeta las raíces configuradas en `MEDIA_ROOTS`. También puedes pegar rutas absolutas, una por línea. Comprueba el resultado en **Administración → Tareas**.
+
+El editor de bibliotecas permite personalizar el intervalo y activar la vigilancia de cambios en sistemas de archivos compatibles. Las bibliotecas de vídeo permiten ordenar proveedores de información e imágenes, con configuración independiente para episodios de series. Los proveedores siguen sujetos a su disponibilidad en los ajustes generales. Desmarca **Consultar proveedores externos** para usar fuentes locales. Los NFO y la agrupación de coincidencias tienen sus propios ajustes. Para música, puedes elegir MusicBrainz, etiquetas de artistas y géneros y carátulas integradas.
 
 NovaStream agrupa copias coincidentes dentro de cada biblioteca y reúne las subcarpetas de películas, extras y tráileres de una serie en **Especiales**. Conserva los archivos y la actividad de las fichas agrupadas. Desde **Versiones disponibles** puedes reproducir cada archivo o separar una versión como administrador. En **Administración → Bibliotecas** el menú de cada tarjeta permite revisar duplicados. El escaneo automático se configura en **Administración → Catálogo**. Si una carpeta antes indexada aparece vacía, pierde conexión o cambia de volumen durante el escaneo, NovaStream conserva sus registros y señala la incidencia en el panel.
 

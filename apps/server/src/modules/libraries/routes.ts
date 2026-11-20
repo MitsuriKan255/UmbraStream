@@ -7,13 +7,15 @@ import { checkedRoot, contains } from './files.js';
 import { libraryCovers, libraryCoverRoutes } from './covers.js';
 import { relocationRoutes } from './relocate.js';
 import { confirmScanAllowed, relocationPauseKey } from './relocation-pause.js';
+import { folderBrowseRoutes } from './browse.js';
+import { libraryOptions, libraryOptionsSchema, libraryOptionPrefix, libraryOptionKey, readLibraryOptions } from './options.js';
 import { artFields, libraryCover } from '../media/catalog.js';
 
 const schema = z.object({
   name: z.string().trim().min(1).max(100), kind: libraryKind,
   roots: z.array(z.string().trim().min(1).max(4096)).min(1).max(50),
-  language: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/).default('es-ES'),
-  externalMetadata: z.boolean().default(true)
+  language: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/).optional(),
+  externalMetadata: z.boolean().optional(), options: libraryOptionsSchema.optional()
 }).strict();
 
 const latestJob = { jobs: { take: 1, orderBy: { createdAt: 'desc' as const } } };
@@ -35,6 +37,7 @@ async function checkOverlap(tx: Prisma.TransactionClient, kind: string, paths: s
 
 export function libraryRoutes(app: FastifyInstance, ctx: Context, queue: ScanQueue) {
   libraryCoverRoutes(app, ctx);
+  folderBrowseRoutes(app, ctx);
   relocationRoutes(app, ctx, queue, checkOverlap);
   app.get('/api/libraries', async request => {
     const account = user(request);
@@ -44,29 +47,33 @@ export function libraryRoutes(app: FastifyInstance, ctx: Context, queue: ScanQue
       include: { ...latestJob, roots: true, _count: { select: { items: { where: { kind: visibleKinds } } } },
         items: { where: { kind: visibleKinds }, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }], take: 4, select: artFields } }
     });
-    const covers = await libraryCovers(ctx, libs.map(library => library.id));
+    const [covers, values] = await Promise.all([libraryCovers(ctx, libs.map(library => library.id)),
+      account.role === 'admin' ? ctx.db.setting.findMany({ where: { key: { startsWith: libraryOptionPrefix } } }) : []]);
+    const options = new Map(values.map(value => [value.key, value.value]));
     return libs.map(({ roots, items, ...library }) => ({
-      ...library, customCover: covers.has(library.id), cover: covers.get(library.id) ?? libraryCover(items), ...(account.role === 'admin' ? { roots } : {})
+      ...library, customCover: covers.has(library.id), cover: covers.get(library.id) ?? libraryCover(items), ...(account.role === 'admin' ? { roots, options: libraryOptions(options.get(libraryOptionKey(library.id))) } : {})
     }));
   });
   app.post('/api/libraries', async (request, reply) => {
     const account = admin(request);
-    const { roots, ...body } = schema.parse(request.body);
+    const { roots, options, ...body } = schema.parse(request.body);
     const paths = [...new Set(await Promise.all(roots.map(root => checkedRoot(ctx, root))))];
     const library = await ctx.db.$transaction(async tx => {
       await checkOverlap(tx, body.kind, paths);
       const result = await tx.library.create({ data: { ...body, roots: { create: paths.map(path => ({ path })) } }, include: { roots: true } });
+      if (options) await tx.setting.create({ data: { key: libraryOptionKey(result.id), value: JSON.stringify(options) } });
       await tx.scanJob.create({ data: { libraryId: result.id, activeKey: result.id, mode: 'full' } });
       return result;
     });
     queue.kick();
+    queue.refreshWatches();
     await audit(ctx, account.username, 'library.create', library.name);
-    return reply.code(201).send(library);
+    return reply.code(201).send({ ...library, options: libraryOptions(options && JSON.stringify(options)) });
   });
   app.patch('/api/libraries/:id', async request => {
     const account = admin(request);
     const { id } = paramsId.parse(request.params);
-    const { roots, ...body } = schema.partial().parse(request.body);
+    const { roots, options, ...body } = schema.partial().parse(request.body);
     const paths = roots && [...new Set(await Promise.all(roots.map(root => checkedRoot(ctx, root))))];
     try {
       const library = await ctx.db.$transaction(async tx => {
@@ -85,9 +92,17 @@ export function libraryRoutes(app: FastifyInstance, ctx: Context, queue: ScanQue
           await tx.media.deleteMany({ where: { libraryId: id, kind: { in: ['movie', 'episode', 'track', 'photo', 'extra'] }, files: { none: {} } } });
           await tx.media.deleteMany({ where: { libraryId: id, kind: { in: ['show', 'album', 'gallery'] }, children: { none: {} } } });
         }
-        return tx.library.update({ where: { id }, data: body, include: { roots: true } });
+        const configured = await readLibraryOptions(tx, id);
+        if (options) {
+          const key = libraryOptionKey(id);
+          const value = JSON.stringify({ ...configured, ...options });
+          await tx.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+        }
+        const result = await tx.library.update({ where: { id }, data: body, include: { roots: true } });
+        return { ...result, options: { ...configured, ...options } };
       });
       queue.kick();
+      queue.refreshWatches();
       await audit(ctx, account.username, 'library.update', library.name);
       return library;
     } catch (error) {
@@ -101,9 +116,10 @@ export function libraryRoutes(app: FastifyInstance, ctx: Context, queue: ScanQue
     await ctx.db.$transaction(async tx => {
       if (await tx.scanJob.findUnique({ where: { activeKey: id } })) throw new HttpError(409, 'Cancela el escaneo antes de eliminar esta biblioteca.');
       const deleted = await tx.library.delete({ where: { id } });
-      await tx.setting.deleteMany({ where: { key: relocationPauseKey(id) } });
+      await tx.setting.deleteMany({ where: { key: { in: [relocationPauseKey(id), libraryOptionKey(id)] } } });
       await tx.auditLog.create({ data: { actor: account.username, action: 'library.delete', message: deleted.name } });
     });
+    queue.refreshWatches();
     return reply.code(204).send();
   });
   app.post('/api/libraries/:id/scan', async (request, reply) => {

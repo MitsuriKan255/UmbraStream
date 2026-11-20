@@ -18,7 +18,7 @@ Descarga el ZIP de tu plataforma desde **Releases**. Mientras el repositorio sea
 1. Extrae el ZIP completo.
 2. Desde el icono, elige **Abrir en navegador** o **Abrir como app**. El modo app utiliza Chrome o Chromium en macOS y Edge, Chrome o Chromium en Windows.
 3. Crea tu cuenta de administrador en el asistente inicial.
-4. Añade tus carpetas desde **Administración → Bibliotecas**. Puedes seguir el escaneo desde **Tareas**.
+4. En **Administración → Bibliotecas**, explora las carpetas del servidor o pega sus rutas. Ajusta el escaneo y los proveedores de cada biblioteca. Puedes seguir el proceso desde **Tareas**.
 
 Las distribuciones incluyen el entorno del servidor y escuchan en `http://127.0.0.1:4330` por defecto. Si el equipo carece de FFmpeg y FFprobe, el primer inicio descarga una versión verificada. En caso de incidencia, abre **Mostrar logs** desde el icono.
 

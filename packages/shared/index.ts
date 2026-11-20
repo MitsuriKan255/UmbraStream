@@ -11,10 +11,16 @@ export type VideoEngineLabel = 'VideoToolbox' | 'Intel Quick Sync' | 'AMD AMF' |
 export type HlsStatus = { state: 'preparing' | 'ready' | 'failed'; codec: TranscodeCodec | null; encoder: string | null; hardware: boolean; hardwareDecode: boolean; maxResolution: Resolution; remux: boolean; audioCopied: boolean; throttled?: boolean; speed?: number; toneMapped?: boolean; offset: number };
 export type Role = 'admin' | 'user' | 'guest';
 export type LibraryKind = 'movie' | 'show' | 'music' | 'photo';
+import type { LibraryOptions } from '../../apps/server/src/modules/libraries/option-values';
+export { defaultLibraryOptions, metadataSources, imageSources, episodeSources, episodeImageSources } from '../../apps/server/src/modules/libraries/option-values';
+export type { LibraryOptions } from '../../apps/server/src/modules/libraries/option-values';
+export type FolderListing = {
+  path: string | null; parent: string | null; selectable: boolean; entries: { name: string; path: string }[]; truncated?: boolean;
+};
 export interface User { id: string; username: string; name: string; role: Role; active: boolean }
 export interface Library {
   id: string; name: string; kind: LibraryKind; language: string; externalMetadata: boolean;
-  cover?: string | null; customCover?: boolean;
+  cover?: string | null; customCover?: boolean; options?: LibraryOptions;
   roots?: { id: string; path: string }[];
   jobs?: ScanJob[]; _count?: { items: number };
 }
@@ -43,7 +49,7 @@ export interface Media {
   activity: Activity | null;
 }
 export interface Detail extends Media {
-  libraryName: string; parent: { id: string; title: string } | null;
+  libraryName: string; specialsName?: string; parent: { id: string; title: string } | null;
   lookupLogo?: boolean;
   editions?: Media[]; extras?: Media[];
   children: Media[]; childTotal: number; next: { id: string; title: string } | null;

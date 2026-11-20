@@ -7,6 +7,8 @@ import { audit, HttpError, type Context } from '../../context.js';
 import { CatalogScan } from './catalog.js';
 import { organizeLibrary, upgradeCatalog } from './organize.js';
 import { format, probeVersion } from './probe.js';
+import { libraryOptions, libraryOptionKey, libraryOptionPrefix, readLibraryOptions } from '../libraries/options.js';
+import { FolderWatches } from './watch.js';
 import { settings } from '../settings/values.js';
 
 export type ScanMode = 'incremental' | 'full' | 'organize';
@@ -20,7 +22,13 @@ export class ScanQueue {
   private current: { id: string; controller: AbortController } | undefined;
   private timer: NodeJS.Timeout | undefined;
 
-  constructor(private ctx: Context) {}
+  private watches: FolderWatches;
+
+  constructor(private ctx: Context) {
+    this.watches = new FolderWatches(ctx, id => this.enqueue(id, 'incremental'));
+  }
+
+  refreshWatches() { this.watches.refresh(); }
 
   async start() {
     await upgradeCatalog(this.ctx);
@@ -33,7 +41,9 @@ export class ScanQueue {
     for (const { libraryId } of legacy) await this.enqueue(libraryId, 'incremental').catch(error => {
       if (!(error instanceof HttpError && error.statusCode === 409)) throw error;
     });
+    this.refreshWatches();
     this.timer = setInterval(() => {
+      this.refreshWatches();
       void this.schedule().catch(() => console.error('NovaStream: no se pudo programar el escaneo incremental.'));
     }, 60000);
     this.timer.unref();
@@ -44,7 +54,7 @@ export class ScanQueue {
     clearInterval(this.timer);
     this.controller.abort();
     this.current?.controller.abort();
-    await this.running;
+    await Promise.all([this.watches.close(), this.running]);
   }
 
   async enqueue(libraryId: string, mode: ScanMode) {
@@ -79,12 +89,18 @@ export class ScanQueue {
   private async schedule() {
     this.kick();
     const { scanIntervalMinutes } = await settings(this.ctx);
-    if (!scanIntervalMinutes || this.controller.signal.aborted) return;
-    const threshold = Date.now() - scanIntervalMinutes * 60000;
+    if (this.controller.signal.aborted) return;
+    const values = await this.ctx.db.setting.findMany({ where: { key: { startsWith: libraryOptionPrefix } } });
+    const overrides = new Map(values.map(row => [row.key, libraryOptions(row.value).interval]));
+    const now = Date.now();
     const libs = await this.ctx.db.library.findMany({ select: { id: true, jobs: {
       where: { mode: { not: 'organize' } }, take: 1, orderBy: { createdAt: 'desc' }, select: { createdAt: true, activeKey: true }
     } } });
     for (const lib of libs) {
+      const interval = overrides.get(libraryOptionKey(lib.id)) ?? -1;
+      const minutes = interval < 0 ? scanIntervalMinutes : interval;
+      if (!minutes) continue;
+      const threshold = now - minutes * 60000;
       const last = lib.jobs[0];
       if (!last || !last.activeKey && last.createdAt.getTime() < threshold) {
         await this.enqueue(lib.id, 'incremental').catch(error => {
@@ -139,7 +155,8 @@ export class ScanQueue {
         await audit(this.ctx, null, 'catalog.organize', `${lib.name} · ${merged} fichas agrupadas`);
         return;
       }
-      const catalog = new CatalogScan(this.ctx, lib, await settings(this.ctx), signal, report);
+      const [config, options] = await Promise.all([settings(this.ctx), readLibraryOptions(db, lib.id)]);
+      const catalog = new CatalogScan(this.ctx, lib, config, options, signal, report);
       let total = 0;
       let processed = 0;
       let reachable = 0;
@@ -232,7 +249,7 @@ export class ScanQueue {
       }
       signal.throwIfAborted();
       if (!reachable) throw new Error('No se pudo acceder a ninguna raíz.');
-      const merged = ['show', 'movie'].includes(lib.kind) ? await organizeLibrary(this.ctx, lib.id, signal) : 0;
+      const merged = options.merge && ['show', 'movie'].includes(lib.kind) ? await organizeLibrary(this.ctx, lib.id, signal) : 0;
       await db.$transaction([
         db.media.deleteMany({ where: { libraryId: lib.id, kind: { in: ['movie', 'episode', 'track', 'photo', 'extra'] }, files: { none: {} } } }),
         db.media.deleteMany({ where: { libraryId: lib.id, kind: { in: ['show', 'album', 'gallery'] }, children: { none: {} } } })

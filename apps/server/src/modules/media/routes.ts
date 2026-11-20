@@ -6,6 +6,7 @@ import { admin, audit, HttpError, id, paramsId, user, type Context } from '../..
 import { genreStorage } from '../scanning/catalog.js';
 import { mediaDto, visible, withActivity } from './catalog.js';
 import { MetadataProviders, searchTmdb } from '../metadata/providers.js';
+import { readLibraryOptions } from '../libraries/options.js';
 import { settings } from '../settings/values.js';
 import type { Metadata } from '../metadata/nfo.js';
 import { hasArtworkIdentity } from '../metadata/artwork.js';
@@ -154,7 +155,8 @@ export function mediaRoutes(app: FastifyInstance, ctx: Context) {
     const extras = [...movieExtras, ...showExtras].map(mediaDto);
     const children = childRows.map(mediaDto);
     if (row.kind === 'album') children.sort((a, b) => (a.track ?? 9999) - (b.track ?? 9999) || a.title.localeCompare(b.title));
-    return { ...mediaDto(row), libraryName: row.library.name, parent: row.parent,
+    const options = row.kind === 'show' ? await readLibraryOptions(ctx.db, row.libraryId) : undefined;
+    return { ...mediaDto(row), libraryName: row.library.name, parent: row.parent, specialsName: options?.specialsName,
       extras, editions: editionItems,
       lookupLogo: row.library.externalMetadata && ['show', 'movie'].includes(row.kind) && hasArtworkIdentity(row.details as Metadata),
       children, childTotal: selectedSeason === null ? row._count.children : counts.get(selectedSeason) ?? 0, next,

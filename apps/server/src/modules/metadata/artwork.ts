@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { imageSources } from '../libraries/option-values.js';
 import type { ArtworkKind, LocalImage, Metadata, RemoteArtwork } from './nfo.js';
 
 export const artworkKinds = ['poster', 'logo', 'backdrop', 'thumb', 'banner'] as const;
@@ -27,17 +28,25 @@ export function mergeMetadata(...ordered: Metadata[]) {
   return merged as Metadata;
 }
 
-export function mergeArtwork(tmdb: Metadata, anime: Metadata, fanart: Metadata, tvmaze: Metadata): Metadata {
+export function mergeArtwork(sources: Partial<Record<typeof imageSources[number], Metadata>>,
+  order: readonly typeof imageSources[number][] = imageSources): Metadata {
   const result: Metadata = { images: {} };
   for (const kind of artworkKinds) {
     const field = fields[kind];
-    const choices = ([[tmdb, 'tmdb'], [anime, 'anilist'], [fanart, 'fanart'], [tvmaze, 'tvmaze']] as const).flatMap(([data, source]): RemoteArtwork[] => {
+    const choices = order.flatMap((source): RemoteArtwork[] => {
+      const data = sources[source];
+      if (!data) return [];
       const entries = data.images?.[kind] ?? [];
       const first = data[field];
       if (first && !entries.some(image => image.url === first)) return [{ source, url: first }, ...entries];
       return entries;
     });
-    const unique = [...new Map(choices.map(option => [option.url, option])).values()];
+    const seen = new Set<string>();
+    const unique = choices.filter(option => {
+      if (seen.has(option.url)) return false;
+      seen.add(option.url);
+      return true;
+    });
     if (!unique.length) continue;
     result[field] = unique[0].url;
     result.images![kind] = unique;

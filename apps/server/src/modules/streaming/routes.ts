@@ -15,6 +15,8 @@ import { fanart } from '../metadata/fanart.js';
 import { MetadataProviders, tmdbLogos } from '../metadata/providers.js';
 import { execute, ffInput, type Technical } from '../scanning/probe.js';
 import { capabilities, codecs, hasOutput, resolution } from '../transcode/profiles.js';
+import { readLibraryOptions } from '../libraries/options.js';
+import { imageSources } from '../libraries/option-values.js';
 import { settings } from '../settings/values.js';
 import type { Transcodes } from '../transcode/hls.js';
 import { sendFile } from './range.js';
@@ -250,6 +252,7 @@ export function streamingRoutes(app: FastifyInstance, ctx: Context, transcodes: 
     const { item } = await authorize(request);
     const { kind } = z.object({ kind: z.enum(['poster','backdrop','logo','thumb','banner','original','still']) }).parse(request.params);
     const data = item.details as Metadata;
+    const libraryOptions = await readLibraryOptions(ctx.db, item.libraryId);
     if (kind === 'original' && item.kind !== 'photo') throw new HttpError(404, 'Imagen no disponible.');
     const related = await (async () => {
       if (!['poster','still'].includes(kind) || !['album','gallery','show'].includes(item.kind)) return null;
@@ -264,7 +267,9 @@ export function streamingRoutes(app: FastifyInstance, ctx: Context, transcodes: 
     })();
     const remote = { logo: data.logo, backdrop: item.backdrop, poster: item.artwork, thumb: data.thumb, banner: data.banner, original: null, still: null }[kind];
     const local = { logo: data.logoFile, backdrop: data.backdropFile, poster: data.artFile, thumb: data.thumbFile, banner: data.bannerFile, original: null, still: null }[kind];
-    const hasFallback = kind === 'poster' || kind === 'original' || kind === 'still';
+    const fallbackEnabled = ['track', 'album'].includes(item.kind) ? libraryOptions.embeddedCover :
+      ['photo', 'gallery'].includes(item.kind) || libraryOptions.frameFallback;
+    const hasFallback = (kind === 'poster' || kind === 'original' || kind === 'still') && fallbackEnabled;
     const selection = (item.overrides as Metadata | null)?.imageSelections?.[kind as ArtworkKind];
     const episodePreview = kind === 'poster' && item.kind === 'episode';
     const usableArt = async (input: string | Buffer) => {
@@ -286,21 +291,19 @@ export function streamingRoutes(app: FastifyInstance, ctx: Context, transcodes: 
       if (!library?.externalMetadata) return;
       const config = await settings(ctx);
       const mode = item.kind === 'show' ? 'tv' : 'movie';
-      const key = createHash('sha256').update(JSON.stringify([item.id, item.updatedAt, library.language, config.tmdbToken, config.fanartKey, config.fanartPersonalKey])).digest('hex');
+      const key = createHash('sha256').update(JSON.stringify([item.id, item.updatedAt, library.language, libraryOptions.imageSources, config.tmdbToken, config.fanartKey, config.fanartPersonalKey])).digest('hex');
       if ((missingLogos.get(key) ?? 0) > Date.now()) return;
-      const tmdb = data.tmdbId ? await tmdbLogos(mode, data.tmdbId, config.tmdbToken, library.language).catch(() => [])
-        : (await new MetadataProviders().tmdb(mode, data, library.language, config.tmdbToken).catch(() => ({} as Metadata))).images?.logo ?? [];
-      const available = async (candidates: string[]) => {
-        for (const url of candidates.slice(0, 3)) {
-          const image = await remoteImage(url, 3200).catch(() => null);
+      for (const source of libraryOptions.imageSources ?? imageSources) {
+        const logos = source === 'tmdb'
+          ? (data.tmdbId ? await tmdbLogos(mode, data.tmdbId, config.tmdbToken, library.language).catch(() => [])
+            : (await new MetadataProviders().tmdb(mode, data, library.language, config.tmdbToken).catch(() => ({} as Metadata))).images?.logo ?? [])
+          : source === 'fanart' ? (await fanart(mode, data, library.language, config.fanartKey, config.fanartPersonalKey)
+            .catch(() => ({} as Metadata))).images?.logo ?? [] : [];
+        for (const logo of logos.slice(0, 3)) {
+          const image = await remoteImage(logo.url, 3200).catch(() => null);
           if (image && await usableArt(image)) return image;
         }
-      };
-      const first = await available(tmdb.map(image => image.url));
-      if (first) return first;
-      const other = await fanart(mode, data, library.language, config.fanartKey, config.fanartPersonalKey).catch(() => ({} as Metadata));
-      const second = await available(other.images?.logo?.map(image => image.url) ?? []);
-      if (second) return second;
+      }
       if (missingLogos.size >= 300) missingLogos.delete(missingLogos.keys().next().value!);
       missingLogos.set(key, Date.now() + 3 * 60_000);
     }
@@ -335,7 +338,7 @@ export function streamingRoutes(app: FastifyInstance, ctx: Context, transcodes: 
       if (!result?.stdout.length) throw new HttpError(404, 'Miniatura no disponible.');
       return result.stdout;
     };
-    const key = createHash('sha256').update(JSON.stringify([item.id, kind, item.updatedAt, related?.updatedAt, ...(episodePreview ? [2] : [])])).digest('hex');
+    const key = createHash('sha256').update(JSON.stringify([item.id, kind, item.updatedAt, related?.updatedAt, libraryOptions.imageSources, fallbackEnabled, ...(episodePreview ? [2] : [])])).digest('hex');
     const path = join(imgDir, key + (kind === 'logo' ? '.png' : '.jpg'));
     const exists = await stat(path).catch(() => null);
     if (!exists) {

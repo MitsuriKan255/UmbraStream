@@ -246,7 +246,7 @@ export function Details({ account, backdrops = true }: { account: User; backdrop
     {Boolean(item.childTotal || item.seasons?.length) && <Section id="children-title" title={item.kind === 'show' ? 'Episodios' : item.kind === 'album' ? 'Pistas' : 'Fotos'}>
       {item.kind === 'show' && <div className="tabs" aria-label="Temporadas">
         {item.seasons.map(({ number, count }) => <button className={active === number ? 'selected' : ''} aria-pressed={active === number} key={number}
-          onClick={() => { setOffset(0); setSeason(number); }}>{number === 0 ? 'Especiales' : 'Temporada ' + number}<span className="season-count" aria-hidden="true">{count}</span></button>)}</div>}
+          onClick={() => { setOffset(0); setSeason(number); }}>{number === 0 ? (item.specialsName ?? 'Especiales') : 'Temporada ' + number}<span className="season-count" aria-hidden="true">{count}</span></button>)}</div>}
       {error && <Message retry={refresh}>{error}</Message>}
       {loading ? <Skeleton /> : <div className="episode-list">{item.children.map(child => <Episode key={child.id} item={child} />)}</div>}
       {!loading && item.childTotal > portion && <nav className="pager" aria-label="Paginación de contenido">

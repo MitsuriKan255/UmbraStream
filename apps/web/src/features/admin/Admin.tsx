@@ -15,6 +15,7 @@ import { EpisodeReview } from './EpisodeReview';
 import { JellyfinImport } from './JellyfinImport';
 import { Relocation } from './Relocation';
 import { MetadataReview } from './MetadataReview';
+import { LibraryForm } from './LibraryForm';
 
 const adminGroups = [
   { label: 'Servidor', links: [['panel', 'Panel del servidor', LayoutDashboard], ['general', 'General', Settings2],
@@ -52,30 +53,6 @@ function Confirm({ subject, onConfirm, onCancel, busy }: { subject: string; onCo
       <button className="button danger" disabled={busy} onClick={onConfirm}>Sí, eliminar</button>
       <button className="button secondary" onClick={onCancel}>Cancelar</button>
     </div></div>;
-}
-
-function LibraryForm({ item, save, cancel, busy }: { item?: Library; save: (body: unknown) => void; cancel: () => void; busy: boolean }) {
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    save({ name: form.get('name'), kind: form.get('kind'), language: form.get('language'),
-      roots: String(form.get('roots')).split(/\r?\n/).map(path => path.trim()).filter(Boolean), externalMetadata: form.has('external') });
-  }
-  return <form className="form-stack" onSubmit={submit}>
-    <div className="form-columns">
-      <label>Nombre de la biblioteca<input name="name" maxLength={100} required defaultValue={item?.name} placeholder="Series" /></label>
-      <label>Tipo de biblioteca<select name="kind" defaultValue={item?.kind ?? 'movie'}>{Object.entries(libraryLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}</select></label>
-    </div>
-    <label>Carpetas del servidor<textarea name="roots" required rows={3} defaultValue={item?.roots?.map(root => root.path).join('\n')} placeholder="/ruta/absoluta/a/tu/biblioteca" />
-      <small>Escribe una ruta absoluta por línea. Si registras una carpeta, también se escanean sus subcarpetas.</small>
-      {item && <small>Cuando muevas archivos ya indexados, usa Reubicar carpeta para conservar sus fichas y su actividad.</small>}</label>
-    <div className="form-columns">
-      <label>Idioma de metadatos<input name="language" required pattern="[a-z]{2}(-[A-Z]{2})?" defaultValue={item?.language ?? 'es-ES'} placeholder="es-ES" /></label>
-      <label className="checkbox align-bottom"><input type="checkbox" name="external" defaultChecked={item?.externalMetadata ?? true} /> Consultar proveedores externos</label>
-    </div>
-    <div className="button-row"><button className="button primary" disabled={busy}>{item ? 'Guardar biblioteca' : 'Crear y escanear'}</button>
-      <button className="button secondary" type="button" onClick={cancel}>Cancelar</button></div>
-  </form>;
 }
 
 function Libraries({ onChange }: { onChange: () => void }) {

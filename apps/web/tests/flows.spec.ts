@@ -34,7 +34,16 @@ test('instala, escanea, reproduce, reanuda y administra cuentas', async ({ page,
   await page.getByRole('link', { name: 'Crear biblioteca', exact: true }).click();
   await page.getByLabel('Nombre de la biblioteca').fill('Mi videoteca');
   await page.getByLabel('Tipo de biblioteca').selectOption('show');
-  await page.getByLabel('Carpetas del servidor').fill(root);
+  await page.getByRole('button', { name: 'Explorar carpetas' }).click();
+  const picker = page.getByRole('dialog', { name: 'Elegir carpeta' });
+  await expect(picker).toBeVisible();
+  await picker.getByRole('button', { name: root, exact: true }).click();
+  await picker.getByRole('button', { name: 'Añadir esta carpeta' }).click();
+  await expect(page.getByLabel('Carpetas del servidor')).toHaveValue(root);
+  await page.getByRole('button', { name: 'Escaneo', exact: true }).click();
+  await page.getByLabel('Nombre de la temporada de especiales').fill('OVA y especiales');
+  await page.getByRole('button', { name: 'Metadatos', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Proveedores de episodios' })).toBeVisible();
   await page.getByLabel('Consultar proveedores externos').uncheck();
   const libraryCreated = page.waitForResponse(response => response.url().endsWith('/api/libraries') && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Crear y escanear' }).click();
@@ -212,7 +221,7 @@ test('instala, escanea, reproduce, reanuda y administra cuentas', async ({ page,
   await page.getByRole('link', { name: 'Administración', exact: true }).click();
   const administration = page.getByRole('navigation', { name: 'Administración', exact: true });
   await expect(page.getByRole('heading', { name: 'Panel del servidor', exact: true })).toBeVisible();
-  await expect(page.getByText('Versión 0.3.6', { exact: true })).toBeVisible();
+  await expect(page.getByText('Versión 0.3.7', { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Procesamiento de vídeo' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Contenido indexado' }).getByText(real ? '12' : '2', { exact: true })).toBeVisible();
   if (real) {

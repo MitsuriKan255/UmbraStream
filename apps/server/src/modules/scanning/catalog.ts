@@ -3,6 +3,7 @@ import { basename, dirname, join, relative } from 'node:path';
 import exifr from 'exifr';
 import sharp from 'sharp';
 import type { Context } from '../../context.js';
+import type { LibraryOptions } from '../libraries/option-values.js';
 import { safePath } from '../libraries/files.js';
 import { readNfo, type ArtworkKind, type Metadata } from '../metadata/nfo.js';
 import { MetadataProviders } from '../metadata/providers.js';
@@ -62,8 +63,8 @@ export class CatalogScan {
   private showIds = new Map<string, string>();
 
   constructor(private ctx: Context, private library: Library, private options: Settings,
-    private signal: AbortSignal, private report: (file: string, message: string) => Promise<void>) {
-    this.resolver = new MetadataResolver(ctx.config.DATA_DIR, options, library.language);
+    private preferences: LibraryOptions, private signal: AbortSignal, private report: (file: string, message: string) => Promise<void>) {
+    this.resolver = new MetadataResolver(ctx.config.DATA_DIR, options, library.language, preferences);
   }
 
   private async optional(file: string, action: () => Promise<Metadata>): Promise<Metadata> {
@@ -76,6 +77,7 @@ export class CatalogScan {
   }
 
   private async nfo(root: LibraryRoot, path: string) {
+    if (!this.preferences.readNfo) return {};
     const key = root.id + '/' + path;
     let lookup = this.sidecars.get(key);
     if (!lookup) {
@@ -163,11 +165,18 @@ export class CatalogScan {
     const local = type === 'photo' ? {} : await this.nfo(root, stem(candidate.path) + '.nfo');
     const { musicbrainzContact } = this.options;
     const external = this.library.externalMetadata;
+    const { embeddedTitles, embeddedEpisodes } = this.preferences;
+    const preference = this.preferences.metadataPriority === 'inherit' ? this.options.metadataPriority : this.preferences.metadataPriority;
+    const embeddedNumber = (...keys: string[]) => {
+      const value = keys.map(key => tags[key]).find(value => value && /^\d{1,4}$/.test(value));
+      return value === undefined ? undefined : Number(value);
+    };
     const combine = (remote: Metadata, local: Metadata, linked?: string): Metadata =>
-      linked || this.options.metadataPriority === 'provider' ? mergeMetadata(remote, local) : mergeMetadata(local, remote);
+      linked || preference === 'provider' ? mergeMetadata(remote, local) : mergeMetadata(local, remote);
     const lookup = (action: () => Promise<Metadata>) => this.optional(candidate.path, action);
     const collection = (kind: 'movie' | 'tv', input: Metadata) => external ? this.resolver.collection(kind, input, lookup) : { remote: {}, artwork: {} };
-    const remoteImagesFirst = this.options.artworkPriority === 'provider';
+    const artworkOrder = this.preferences.artworkPriority === 'inherit' ? this.options.artworkPriority : this.preferences.artworkPriority;
+    const remoteImagesFirst = artworkOrder === 'provider';
     let parent: Row | undefined;
     let row: Row;
 
@@ -176,8 +185,8 @@ export class CatalogScan {
       const { folder: discovered, metadata: group } = await this.showFolder(root, folder);
       const seriesPath = discovered ?? parsed.seriesPath;
       const numbers = discovered === undefined ? parsed : episodeName(relative(discovered || '.', candidate.path));
-      const season = numbers.supplemental ? 0 : local.season ?? numbers.season;
-      const episode = !numbers.supplemental || local.season === 0 ? local.episode ?? numbers.episode : numbers.episode;
+      const season = numbers.supplemental ? 0 : local.season ?? (embeddedEpisodes ? embeddedNumber('season_number', 'season') : undefined) ?? numbers.season;
+      const episode = !numbers.supplemental || local.season === 0 ? local.episode ?? (embeddedEpisodes && !numbers.supplemental ? embeddedNumber('episode_sort', 'episode_number', 'episode') : undefined) ?? numbers.episode : numbers.episode;
       const seasonMeta = await this.nfo(root, join(folder, 'season.nfo'));
       const title = group.title || local.showTitle || clean(basename(seriesPath)) || parsed.show || this.library.name;
       const showIdentity = 'show:' + root.id + '/' + (seriesPath || title.toLowerCase());
@@ -195,13 +204,13 @@ export class CatalogScan {
       const episodeMeta = episode === undefined || !external ? {} : await this.resolver.episode(mergeMetadata(remote, input), local, season, episode, lookup);
       const named = stem(candidate.path);
       const episodeArt = await this.art(root, [named + '-thumb.jpg', named + '-thumb.png', named + '.jpg', named + '.png']);
-      row = { identity, kind: extra ? 'extra' : 'episode', title: extra ? filename : numbers.title || `Episodio ${episode ?? ''}`.trim(), season, episode,
+      row = { identity, kind: extra ? 'extra' : 'episode', title: extra ? filename : (embeddedTitles && tags.title?.trim()) || numbers.title || `Episodio ${episode ?? ''}`.trim(), season, episode,
         meta: { ...combine(episodeMeta, local, linked), season, episode, artFile: episodeArt, thumbnailFrame: true, album: seasonMeta.title, remoteImagesFirst, ...extra } };
     } else if (type === 'movie') {
       const yearMatch = filename.match(/(?:^|\s)[(\[]?((?:19|20)\d{2})[)\]]?(?:\s|$)/);
       const edition = /\{edition-([^}]+)\}/i.exec(candidate.path)?.[1]?.trim().slice(0, 100);
       const untagged = filename.replace(/\s*\{edition-[^}]+\}/i, '').trim();
-      const title = yearMatch ? filename.slice(0, yearMatch.index).trim() || untagged : untagged;
+      const title = (embeddedTitles && tags.title?.trim()) || (yearMatch ? filename.slice(0, yearMatch.index).trim() || untagged : untagged);
       const linked = await this.linked(identity);
       const input = { title, year: yearMatch ? Number(yearMatch[1]) : undefined, edition, ...local, ...(linked ? { tmdbId: linked } : {}) };
       const named = stem(candidate.path);
@@ -210,12 +219,15 @@ export class CatalogScan {
       row = { identity, kind: extra ? 'extra' : 'movie', title, meta: { ...combine(remote, input, linked), ...artwork, ...localFiles, artFile, remoteImagesFirst, thumbnailFrame: true, ...extra } };
     } else if (type === 'music') {
       const album = tags.album || (folder === '.' ? this.library.name : basename(folder));
-      const artist = tags.artist || tags.album_artist || '';
-      const albumArtist = tags.album_artist || artist;
-      const related = external ? await this.optional(candidate.path, () => this.providers.music(albumArtist, album, musicbrainzContact)) : {};
+      const originalArtist = tags.artist || tags.album_artist || '';
+      const artist = (this.preferences.multiArtists && tags.artists?.trim()) || originalArtist;
+      const albumArtist = tags.album_artist || originalArtist;
+      const related = external && this.preferences.musicbrainz ? await this.optional(candidate.path, () => this.providers.music(albumArtist, album, musicbrainzContact)) : {};
       const artFile = await this.art(root, ['cover.jpg', 'folder.jpg', 'cover.png'].map(name => join(folder, name)));
       const year = Number((tags.date ?? tags.year)?.slice(0, 4)) || undefined;
-      const details = { ...related, ...(year ? { year } : {}), artist: albumArtist, album, artFile, genres: tags.genre ? [tags.genre] : undefined };
+      const genres = tags.genre ? [...this.preferences.genreSeparators].reduce((values, separator) =>
+        values.flatMap(value => value.split(separator)), [tags.genre]).map(value => value.trim()).filter(Boolean) : undefined;
+      const details = { ...related, ...(year ? { year } : {}), artist: albumArtist, album, artFile, genres };
       parent = { identity: 'album:' + root.id + '/' + folder + '/' + album.toLowerCase() + '/' + albumArtist.toLowerCase(), kind: 'album', title: album, meta: details };
       row = { identity, kind: 'track', title: tags.title || filename,
         meta: { ...details, ...local, artist, track: Number(tags.track?.split('/')[0]) || undefined } };

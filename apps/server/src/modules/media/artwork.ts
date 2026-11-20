@@ -6,6 +6,7 @@ import type { Prisma } from '@prisma/client';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { admin, audit, HttpError, id, type Context } from '../../context.js';
+import { readLibraryOptions } from '../libraries/options.js';
 import { checkedRoot, safePath } from '../libraries/files.js';
 import { artworkKinds, imageFilesFor, possibleArtworkFiles, savedArtworkPath } from '../metadata/artwork.js';
 import type { ImageChoice, ImageSelection, LocalImage, Metadata } from '../metadata/nfo.js';
@@ -67,7 +68,10 @@ export function artworkRoutes(app: FastifyInstance, ctx: Context) {
   async function choices(entry: Entry) {
     const { item, details, overrides, kind, languages } = entry;
     const locals = folderOptions(entry);
-    const key = JSON.stringify([item.id, languages, item.title, overrides?.linkedTmdbId ?? details.tmdbId, details.imdbId, details.tvdbId, details.anilistId]);
+    const options = await readLibraryOptions(ctx.db, item.libraryId);
+    const sources = item.kind === 'episode' ? options.episodeImageSources : options.imageSources;
+    const allowed = (source: string) => sources == null || sources.some(name => name === source);
+    const key = JSON.stringify([item.id, languages, sources, item.title, overrides?.linkedTmdbId ?? details.tmdbId, details.imdbId, details.tvdbId, details.anilistId]);
     let current = remote.get(key);
     if (item.library.externalMetadata && item.kind !== 'episode' && (!current || current.expires < Date.now())) {
       if (remote.size >= 150) remote.delete(remote.keys().next().value!);
@@ -76,7 +80,7 @@ export function artworkRoutes(app: FastifyInstance, ctx: Context) {
         const config = await settings(ctx);
         if (!config.tmdbToken) warnings.push('Configura el token de TMDB en Administración → Metadatos.');
         if (!config.fanartKey && !config.fanartPersonalKey) warnings.push('Configura una clave de Fanart.tv en Administración → Metadatos.');
-        const resolver = new MetadataResolver(ctx.config.DATA_DIR, config, item.library.language);
+        const resolver = new MetadataResolver(ctx.config.DATA_DIR, config, item.library.language, options);
         const { artwork } = await resolver.collection(item.kind === 'show' ? 'tv' : 'movie', { ...details, title: details.title ?? item.title,
           tmdbId: overrides?.linkedTmdbId ?? details.tmdbId }, async lookup => {
           try { return await lookup(); }
@@ -88,10 +92,10 @@ export function artworkRoutes(app: FastifyInstance, ctx: Context) {
       remote.set(key, current);
     }
     const fetched = await current?.result;
-    const images: ImageChoice[] = item.library.externalMetadata ? [...(fetched?.metadata.images?.[kind] ?? []), ...(details.images?.[kind] ?? [])] : [];
+    const images: ImageChoice[] = item.library.externalMetadata ? [...(fetched?.metadata.images?.[kind] ?? []), ...(details.images?.[kind] ?? [])].filter(image => allowed(image.source)) : [];
     const legacy = kind === 'poster' ? item.artwork : kind === 'backdrop' ? item.backdrop : details[kind];
     const source = details.provider;
-    if (item.library.externalMetadata && legacy && (source === 'tmdb' || source === 'tvmaze' || source === 'anilist') && !images.some(image => 'url' in image && image.url === legacy)) {
+    if (item.library.externalMetadata && legacy && source && allowed(source) && (source === 'tmdb' || source === 'tvmaze' || source === 'anilist') && !images.some(image => 'url' in image && image.url === legacy)) {
       images.push({ url: legacy, source });
     }
     for (const file of await locals) images.push({ source: 'folder', file });
