@@ -1,19 +1,19 @@
 #!/bin/sh
-# Compila NovaStream Media Player, la app cliente universal (Apple Silicon e Intel) que se conecta a un servidor de NovaStream.
+# Compila NovaStream Player, la app cliente para Mac con Apple Silicon que se conecta a un servidor de NovaStream.
 set -eu
 
 if [ "$(uname -s)" != Darwin ]; then
-    printf '%s\n' 'NovaStream Media Player se compila en macOS.' >&2
+    printf '%s\n' 'NovaStream Player se compila en macOS.' >&2
     exit 1
 fi
 
 root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 cd "$root"
-bundle="${NOVA_PLAYER_OUTPUT:-$root/.cache/player/NovaStream Media Player.app}"
+bundle="${NOVA_PLAYER_OUTPUT:-$root/.cache/player/NovaStream Player.app}"
 mkdir -p "$root/.cache/player" "$(dirname "$bundle")"
 work="$(mktemp -d "$root/.cache/player/build.XXXXXX")"
 trap 'rm -rf "$work"' EXIT HUP INT TERM
-contents="$work/NovaStream Media Player.app/Contents"
+contents="$work/NovaStream Player.app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources"
 
 cp apps/player/Info.plist "$contents/Info.plist"
@@ -39,13 +39,10 @@ const images = await Promise.all([
 await writeFile(process.argv[2], record('icns', Buffer.concat(images)));
 JS
 
-for arch in arm64 x86_64; do
-    /usr/bin/swiftc -O -parse-as-library -swift-version 5 -target "$arch-apple-macosx13.0" \
-        -module-cache-path "$work/module-cache-$arch" apps/player/Player.swift -o "$work/player-$arch"
-done
-/usr/bin/lipo -create "$work/player-arm64" "$work/player-x86_64" -output "$contents/MacOS/NovaStreamPlayer"
-/usr/bin/codesign --force --sign - "$work/NovaStream Media Player.app"
-/usr/bin/codesign --verify --deep --strict "$work/NovaStream Media Player.app"
+/usr/bin/swiftc -O -parse-as-library -swift-version 5 -target arm64-apple-macosx13.0 \
+    -module-cache-path "$work/module-cache" apps/player/Player.swift -o "$contents/MacOS/NovaStreamPlayer"
+/usr/bin/codesign --force --sign - "$work/NovaStream Player.app"
+/usr/bin/codesign --verify --deep --strict "$work/NovaStream Player.app"
 rm -rf "$bundle"
-mv "$work/NovaStream Media Player.app" "$bundle"
+mv "$work/NovaStream Player.app" "$bundle"
 printf 'App compilada en %s\n' "$bundle"

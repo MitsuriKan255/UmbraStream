@@ -1,9 +1,9 @@
-NovaStream Media Player {{version}} para macOS
+NovaStream Player {{version}} para macOS
 ============================================
 
-Es la app para ver tu biblioteca de NovaStream desde otro Mac sin usar el navegador. No incluye el servidor: se conecta a un NovaStream que ya esté funcionando en tu red. Funciona en Mac con Apple Silicon o Intel y macOS 13 o posterior.
+Es la app para ver tu biblioteca de NovaStream desde otro Mac sin usar el navegador. No incluye el servidor: se conecta a un NovaStream que ya esté funcionando en tu red. Funciona en Mac con Apple Silicon y macOS 13 o posterior.
 
-1. Extrae el ZIP y mueve «NovaStream Media Player.app» a Aplicaciones.
+1. Extrae el ZIP y mueve «NovaStream Player.app» a Aplicaciones.
 2. Ábrela y escribe la dirección del servidor, por ejemplo 192.168.1.20:4330. La encontrarás en el servidor, en Administración → General → Acceso desde la red local.
 3. Inicia sesión con tu usuario y contraseña de NovaStream. La app recuerda el servidor y la sesión.
 
@@ -11,8 +11,8 @@ Para conectarte a otro servidor, usa el menú Servidor → Cambiar de servidor (
 
 En el Mac donde está el servidor, la opción «Abrir como app» del menú de NovaStream abre directamente esta app si está instalada.
 
-La app comprueba cada día si hay una versión nueva y te avisa. Desde el menú NovaStream Media Player → Buscar actualizaciones puedes instalarla con «Actualizar y reiniciar».
+La app comprueba cada día si hay una versión nueva y te avisa. Desde el menú NovaStream Player → Buscar actualizaciones puedes instalarla con «Actualizar y reiniciar».
 
 Esta app está firmada localmente y no lleva notarización de Apple. Si macOS dice que «está dañada» o no deja abrirla, quítale la cuarentena desde Terminal:
 
-    xattr -dr "com.apple.quarantine" "/Applications/NovaStream Media Player.app"
+    xattr -dr "com.apple.quarantine" "/Applications/NovaStream Player.app"

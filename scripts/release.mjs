@@ -33,10 +33,12 @@ const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const placeholder = '- (describe los cambios)';
 
 const editions = [
-  { key: 'mac', asset: 'macOS-universal', folder: 'MacOS', leeme: 'macos.txt', bundleId: 'local.novastream.portable', app: 'NovaStream.app' },
-  { key: 'project', asset: 'macOS-project-universal', folder: null, leeme: 'macos-project.txt', bundleId: 'local.novastream.menubar', app: 'NovaStream.app' },
-  { key: 'player', asset: 'Media-Player-macOS', folder: 'Media Player', leeme: 'player.txt', bundleId: 'local.novastream.player', app: 'NovaStream Media Player.app' },
-  { key: 'windows', asset: 'Windows-x64', folder: 'Windows', leeme: 'windows.txt' }
+  // Paquetes del actualizador automático. Las personas descargan los instaladores (.pkg y .exe) que se crean a partir de ellos.
+  { key: 'mac', asset: 'macOS-universal', leeme: 'macos.txt', bundleId: 'local.novastream.portable', app: 'NovaStream.app' },
+  { key: 'project', asset: 'macOS-project-universal', leeme: 'macos-project.txt', bundleId: 'local.novastream.menubar', app: 'NovaStream.app' },
+  { key: 'player', asset: 'Player-macOS', leeme: 'player.txt', bundleId: 'local.novastream.player', app: 'NovaStream Player.app' },
+  { key: 'windows', asset: 'Windows-x64', leeme: 'windows.txt' },
+  { key: 'winplayer', asset: 'Player-Windows-x64', leeme: 'player-windows.txt' }
 ];
 
 function step(text) { console.log('\n▸ ' + text); }
@@ -57,6 +59,8 @@ const versionFiles = version => [
   ['package.json', new RegExp('("version": ")' + version.replaceAll('.', '\\.') + '"'), 1],
   ['package-lock.json', new RegExp('("version": ")' + version.replaceAll('.', '\\.') + '"', 'g'), 2],
   ['apps/windows/NovaStream.csproj', new RegExp('(<Version>)' + version.replaceAll('.', '\\.') + '<'), 1],
+  ['apps/windows-setup/NovaStreamSetup.csproj', new RegExp('(<Version>)' + version.replaceAll('.', '\\.') + '<'), 1],
+  ['apps/windows-player/NovaStreamPlayer.csproj', new RegExp('(<Version>)' + version.replaceAll('.', '\\.') + '<'), 1],
   ['apps/server/src/modules/integrations/jellyfin-client.ts', new RegExp('(Version=")' + version.replaceAll('.', '\\.') + '"', 'g'), 2],
   ['apps/server/tests/catalog.test.ts', new RegExp("(version: ')" + version.replaceAll('.', '\\.') + "'"), 1],
   ['apps/web/tests/flows.spec.ts', new RegExp("('Versión )" + version.replaceAll('.', '\\.') + "'"), 1]
@@ -202,14 +206,25 @@ async function buildAll(version, stage) {
     '-p:DebugType=none', '-o', published, '--nologo'], { env: { DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_ROOT: join(stage, 'download', 'dotnet') } });
   await copyFile(join(published, 'NovaStream.exe'), join(stage, 'windows', 'NovaStream.exe'));
 
+  step('Compilando NovaStream Player para Windows');
+  await dotnet(stage, ['publish', 'apps/windows-player/NovaStreamPlayer.csproj', '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
+    '-p:DebugType=none', '-o', join(stage, 'dotnet-player'), '--nologo']);
+  await mkdir(join(stage, 'winplayer'), { recursive: true });
+  await copyFile(join(stage, 'dotnet-player', 'NovaStream Player.exe'), join(stage, 'winplayer', 'NovaStream Player.exe'));
+
   step('Compilando las apps de macOS');
   await mkdir(join(stage, 'mac'), { recursive: true });
   await mkdir(join(stage, 'project'), { recursive: true });
   await exec('sh', ['scripts/build-macos.sh'], { env: { NOVA_MAC_RUNTIME_DIR: join(stage, 'mac-runtime'), NOVA_MAC_APP_OUTPUT: join(stage, 'mac', 'NovaStream.app') } });
   await exec('sh', ['scripts/build-macos.sh'], { env: { NOVA_MAC_RUNTIME_DIR: join(stage, 'mac-runtime'), NOVA_MAC_APP_OUTPUT: join(stage, 'project', 'NovaStream.app'), NOVA_MAC_PROJECT_BUILD: '1' } });
 
-  step('Compilando NovaStream Media Player');
-  await exec('sh', ['scripts/build-player.sh'], { env: { NOVA_PLAYER_OUTPUT: join(stage, 'player', 'NovaStream Media Player.app') } });
+  step('Compilando NovaStream Player');
+  await exec('sh', ['scripts/build-player.sh'], { env: { NOVA_PLAYER_OUTPUT: join(stage, 'player', 'NovaStream Player.app') } });
+}
+
+function dotnet(stage, list) {
+  return exec(join(stage, 'download', 'dotnet', 'dotnet'), list,
+    { env: { DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_ROOT: join(stage, 'download', 'dotnet') } });
 }
 
 async function packageAll(version, stage, output) {
@@ -224,6 +239,8 @@ async function packageAll(version, stage, output) {
     if (edition.key === 'windows') {
       await cp(join(stage, 'windows', 'NovaStream.exe'), join(folder, 'NovaStream.exe'));
       await cp(join(stage, 'windows', 'runtime'), join(folder, 'runtime'), { recursive: true });
+    } else if (edition.key === 'winplayer') {
+      await cp(join(stage, 'winplayer', 'NovaStream Player.exe'), join(folder, 'NovaStream Player.exe'));
     } else {
       await exec('/usr/bin/ditto', [join(stage, edition.key, edition.app), join(folder, edition.app)]);
     }
@@ -234,10 +251,20 @@ async function packageAll(version, stage, output) {
     await exec('/usr/bin/ditto', ['-c', '-k', '--norsrc', '--noextattr', '--noqtn', '--noacl', folder, zip]);
     zips.push({ edition, zip, folder });
   }
+  step('Creando los instaladores');
+  const zipOf = key => zips.find(item => item.edition.key === key).zip;
+  const pkg = join(output, 'NovaStream-' + version + '-macOS.pkg');
+  await exec('sh', ['scripts/build-pkg.sh', join(stage, 'mac', 'NovaStream.app'), join(stage, 'player', 'NovaStream Player.app'), version, pkg]);
+  await dotnet(stage, ['publish', 'apps/windows-setup/NovaStreamSetup.csproj', '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
+    '-p:DebugType=none', '-p:ServerPayload=' + zipOf('windows'), '-p:PlayerPayload=' + zipOf('winplayer'), '-o', join(stage, 'dotnet-setup'), '--nologo']);
+  const setup = join(output, 'NovaStream-' + version + '-Windows-Setup.exe');
+  await copyFile(join(stage, 'dotnet-setup', 'Instalar NovaStream.exe'), setup);
+  const installers = { pkg, setup };
+
   const sums = [];
-  for (const { zip } of zips) sums.push(await sha256(zip) + '  ' + zip.split('/').at(-1));
+  for (const file of [...zips.map(item => item.zip), pkg, setup]) sums.push(await sha256(file) + '  ' + file.split('/').at(-1));
   await writeFile(join(output, 'SHA256SUMS.txt'), sums.join('\n') + '\n');
-  return zips;
+  return { zips, installers };
 }
 
 // ---------- Verificación ----------
@@ -310,6 +337,12 @@ async function verify(version, zips) {
       if (listing.some(path => path.endsWith('.map'))) throw new Error(zip + ' contiene archivos .map');
       if (listing.some(path => path.startsWith('__MACOSX') || path.split('/').some(part => part.startsWith('._')))) throw new Error(zip + ' contiene metadatos de macOS');
       let runtime;
+      if (edition.key === 'winplayer') {
+        for (const path of listing) if (!['NovaStream Player.exe', 'LICENSE', 'LEEME.txt'].includes(path)) throw new Error('Ruta inesperada en el ZIP del Player de Windows: ' + path);
+        if ((await stat(join(out, 'NovaStream Player.exe'))).size < 10 * 1048576) throw new Error('NovaStream Player.exe está incompleto.');
+        console.log('  ✓ ' + zip.split('/').at(-1));
+        continue;
+      }
       if (edition.key === 'windows') {
         const roots = new Set(['NovaStream.exe', 'runtime', 'LICENSE', 'LEEME.txt']);
         for (const path of listing) if (!roots.has(path.split('/')[0])) throw new Error('Ruta inesperada en el ZIP de Windows: ' + path);
@@ -327,7 +360,7 @@ async function verify(version, zips) {
         }
         if (edition.key === 'player') {
           const slices = (await exec('/usr/bin/lipo', ['-archs', join(app, 'Contents', 'MacOS', 'NovaStreamPlayer')], { capture: true })).trim().split(/\s+/);
-          if (!slices.includes('arm64') || !slices.includes('x86_64')) throw new Error(edition.asset + ': debe funcionar en Apple Silicon e Intel');
+          if (slices.join(' ') !== 'arm64') throw new Error(edition.asset + ': debe compilarse solo para Apple Silicon (tiene ' + slices.join(', ') + ')');
           await access(join(app, 'Contents', 'Resources', 'connect.html'));
           const schemes = await exec('/usr/libexec/PlistBuddy', ['-c', 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0', join(app, 'Contents', 'Info.plist')], { capture: true });
           if (schemes.trim() !== 'novastream-player') throw new Error(edition.asset + ': falta el enlace novastream-player://');
@@ -357,24 +390,50 @@ async function verify(version, zips) {
   }
 }
 
+async function verifyInstallers(version, { pkg, setup }, zips) {
+  step('Verificando los instaladores');
+  const out = await mkdtemp(join(cache, 'pkg-'));
+  try {
+    const expanded = join(out, 'expandido');
+    await exec('/usr/sbin/pkgutil', ['--expand', pkg, expanded]);
+    const distribution = await readFile(join(expanded, 'Distribution'), 'utf8');
+    if (!distribution.includes('hostArchitectures="arm64"')) throw new Error('El instalador de macOS debe limitarse a Apple Silicon.');
+    const info = await readFile(join(expanded, 'NovaStream.pkg', 'PackageInfo'), 'utf8');
+    for (const [name, id] of [['NovaStream Server.app', 'local.novastream.portable'], ['NovaStream Player.app', 'local.novastream.player']]) {
+      const bundle = info.match(new RegExp('<bundle path="\\./Applications/' + name.replace('.', '\\.') + '" id="([^"]+)" CFBundleShortVersionString="([^"]+)"'));
+      if (!bundle || bundle[1] !== id || bundle[2] !== version) throw new Error('El instalador de macOS no contiene ' + name + ' ' + version);
+    }
+    if (!/relocatable="false"/.test(info)) throw new Error('El instalador de macOS podría instalar las apps fuera de Aplicaciones.');
+    for (const script of ['preinstall', 'postinstall']) await access(join(expanded, 'NovaStream.pkg', 'Scripts', script));
+    console.log('  ✓ ' + pkg.split('/').at(-1) + ' · NovaStream Server y NovaStream Player · ' + Math.round((await stat(pkg)).size / 1048576) + ' MB');
+  } finally { await rm(out, { recursive: true, force: true }); }
+  const payload = (await stat(zips.find(item => item.edition.key === 'windows').zip)).size + (await stat(zips.find(item => item.edition.key === 'winplayer').zip)).size;
+  const size = (await stat(setup)).size;
+  if (size < payload) throw new Error('El instalador de Windows no contiene las dos apps.');
+  console.log('  ✓ ' + setup.split('/').at(-1) + ' · NovaStream Server y NovaStream Player · ' + Math.round(size / 1048576) + ' MB');
+}
+
 // ---------- NovaInstaller ----------
 
-async function updateInstaller(zips) {
+// NovaInstaller guarda lo que se publica: un instalador por sistema y, en Releases, todos los archivos de cada versión.
+async function updateInstaller(version, { pkg, setup }) {
   step('Actualizando ' + installer);
-  for (const { edition, folder } of zips) {
-    if (!edition.folder) continue;
-    const target = join(installer, edition.folder);
+  for (const [folder, file, name, leeme] of [['MacOS', pkg, 'Instalar NovaStream.pkg', 'instalar-macos.txt'], ['Windows', setup, 'Instalar NovaStream.exe', 'instalar-windows.txt']]) {
+    const target = join(installer, folder);
     const fresh = target + '.nuevo';
     await rm(fresh, { recursive: true, force: true });
-    await exec('/usr/bin/ditto', ['--norsrc', '--noextattr', folder, fresh]);
+    await mkdir(fresh, { recursive: true });
+    await copyFile(file, join(fresh, name));
+    await writeFile(join(fresh, 'LEEME.txt'), (await readFile(join(root, 'scripts', 'leeme', leeme), 'utf8')).replaceAll('{{version}}', version));
     await rm(target, { recursive: true, force: true });
     await rename(fresh, target);
   }
+  await rm(join(installer, 'Player'), { recursive: true, force: true });
 }
 
 // ---------- Publicación ----------
 
-async function publish(version, notes, output, zips) {
+async function publish(version, notes, output, zips, installers) {
   const tag = 'v' + version;
   step('Comprobando git');
   const status = await exec('git', ['status', '--porcelain', '--untracked-files=no'], { capture: true });
@@ -389,16 +448,15 @@ async function publish(version, notes, output, zips) {
   await exec('git', ['push', 'origin', tag]);
 
   step('Creando la release ' + tag + ' en ' + downloadsRepo);
-  const body = '## Novedades\n\n' + notes + '\n\n## Archivos\n\n' +
-    '- **macOS-universal.zip** · Mac con Apple Silicon. Los Mac con Intel se quedan en la 0.3.9.\n' +
-    '- **macOS-project-universal.zip** · Instalaciones que arrancan un proyecto local con `.env`.\n' +
-    '- **Windows-x64.zip** · Windows 11 con procesador Intel o AMD. Compilación preliminar.\n' +
-    '- **Media-Player-macOS.zip** · NovaStream Media Player, la app para ver tu servidor desde otro Mac (Apple Silicon e Intel).\n' +
-    '- **SHA256SUMS.txt** · Sumas de verificación de los ZIP.\n';
+  const body = '## Descargar\n\n' +
+    '- **NovaStream-' + version + '-macOS.pkg** · Instalador para Mac con Apple Silicon. Instala NovaStream Server y NovaStream Player en Aplicaciones.\n' +
+    '- **NovaStream-' + version + '-Windows-Setup.exe** · Instalador para Windows 11 (Intel o AMD). Instala NovaStream Server y NovaStream Player.\n\n' +
+    '## Novedades\n\n' + notes + '\n\n## Otros archivos\n\n' +
+    'Los ZIP los usan las actualizaciones automáticas de las apps; no hace falta descargarlos. `SHA256SUMS.txt` contiene las sumas de verificación de todos los archivos.\n';
   const notesFile = join(output, 'notas.md');
   await writeFile(notesFile, body);
   await exec('gh', ['release', 'create', tag, '-R', downloadsRepo, '--title', 'NovaStream ' + version, '--notes-file', notesFile,
-    ...(flag('--prerelease') ? ['--prerelease'] : []), ...zips.map(item => item.zip), join(output, 'SHA256SUMS.txt')]);
+    ...(flag('--prerelease') ? ['--prerelease'] : []), installers.pkg, installers.setup, ...zips.map(item => item.zip), join(output, 'SHA256SUMS.txt')]);
 
   step('Comprobando que el actualizador encuentra la versión');
   const releases = JSON.parse(await exec('gh', ['api', 'repos/' + downloadsRepo + '/releases?per_page=100'], { capture: true }));
@@ -407,10 +465,12 @@ async function publish(version, notes, output, zips) {
     if (result.state !== 'available' || result.version !== version) throw new Error('El actualizador no ve ' + version + ' para ' + type + ': ' + result.state);
   }
   const published = releases.find(item => item.tag_name === tag)?.assets ?? [];
-  if (!published.some(asset => asset.name === 'NovaStream-' + version + '-Media-Player-macOS.zip' && /^sha256:[a-f0-9]{64}$/.test(asset.digest ?? ''))) {
-    throw new Error('La release no tiene el paquete verificable de NovaStream Media Player.');
+  for (const name of ['Player-macOS.zip', 'Player-Windows-x64.zip', 'macOS.pkg', 'Windows-Setup.exe']) {
+    if (!published.some(asset => asset.name === 'NovaStream-' + version + '-' + name && /^sha256:[a-f0-9]{64}$/.test(asset.digest ?? ''))) {
+      throw new Error('La release no tiene ' + name + ' con su suma SHA-256.');
+    }
   }
-  console.log('  ✓ macOS, macOS-project, Windows y Media Player encuentran la ' + version);
+  console.log('  ✓ los actualizadores de Server y Player (macOS y Windows) encuentran la ' + version + ' y los instaladores están publicados');
   console.log('\nPublicado: https://github.com/' + downloadsRepo + '/releases/tag/' + tag);
 }
 
@@ -430,17 +490,19 @@ try {
     await rm(stage, { recursive: true, force: true });
     await mkdir(stage, { recursive: true });
     await buildAll(version, stage);
-    const zips = await packageAll(version, stage, output);
+    const { zips, installers } = await packageAll(version, stage, output);
     await verify(version, zips);
+    await verifyInstallers(version, installers, zips);
     if (checking) {
       for (const { zip } of zips) console.log('  ' + zip.split('/').at(-1) + ' · ' + Math.round((await stat(zip)).size / 1048576) + ' MB');
       console.log('\nComprobación terminada. No se ha modificado NovaInstaller.');
     } else {
-      await updateInstaller(zips);
-      if (flag('--publish')) await publish(version, notes, output, zips);
-      else console.log('\nListo. Los ZIP están en ' + output + '\nPara publicarlos: npm run release -- --publish');
+      await updateInstaller(version, installers);
+      if (flag('--publish')) await publish(version, notes, output, zips, installers);
+      else console.log('\nListo. Los instaladores y paquetes están en ' + output + '\nPara publicarlos: npm run release -- --publish');
     }
-    for (const entry of await readdir(cache)) if (entry !== 'downloads') await rm(join(cache, entry), { recursive: true, force: true });
+    if (checking) console.log('Instaladores de prueba: ' + installers.pkg + ' y ' + installers.setup);
+    for (const entry of await readdir(cache)) if (entry !== 'downloads' && !(checking && entry === 'check-v' + version)) await rm(join(cache, entry), { recursive: true, force: true });
   }
 } catch (error) {
   console.error('\n✗ ' + (error instanceof Error ? error.message : String(error)));

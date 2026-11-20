@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Instalador de Windows. El script de release le pasa los paquetes de las dos apps:
+       dotnet publish -p:ServerPayload=server.zip -p:PlayerPayload=player.zip -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationIcon>../windows/NovaStream.ico</ApplicationIcon>
+    <AssemblyName>Instalar NovaStream</AssemblyName>
+    <RootNamespace>NovaStreamSetup</RootNamespace>
+    <Version>0.5.0</Version>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="uninstall.ps1" LogicalName="uninstall.ps1" />
+    <EmbeddedResource Include="$(ServerPayload)" LogicalName="server.zip" Condition="'$(ServerPayload)' != ''" />
+    <EmbeddedResource Include="$(PlayerPayload)" LogicalName="player.zip" Condition="'$(PlayerPayload)' != ''" />
+  </ItemGroup>
+</Project>

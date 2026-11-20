@@ -1,0 +1,16 @@
+NovaStream {{version}} para Mac
+==============================
+
+Requiere un Mac con Apple Silicon y macOS 13.5 o posterior.
+
+1. Haz doble clic en «Instalar NovaStream.pkg» y sigue los pasos. Te pedirá la contraseña de tu Mac.
+2. Se instalan dos apps en Aplicaciones:
+   - NovaStream Server: el servidor. Aparece como un icono en la barra de menús. La primera vez crearás tu cuenta de administrador y añadirás tus carpetas.
+   - NovaStream Player: la app para ver tu biblioteca sin navegador. En este Mac, «Abrir como app» del menú del servidor la abre ya conectada. En otro Mac, escribe la dirección que aparece en Administración → General.
+3. Las dos apps te avisan cuando hay una versión nueva y se actualizan con «Actualizar y reiniciar».
+
+Si macOS no deja abrir el instalador porque no está notarizado por Apple, ve a Ajustes del Sistema → Privacidad y seguridad y pulsa «Abrir igualmente». También puedes quitarle la cuarentena desde Terminal y volver a abrirlo:
+
+    xattr -d com.apple.quarantine ~/Downloads/NovaStream-{{version}}-macOS.pkg
+
+Si ya tenías NovaStream, se actualiza y se conservan tus cuentas, bibliotecas y progreso. Los datos están en ~/Library/Application Support/NovaStream.

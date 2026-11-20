@@ -1,5 +1,13 @@
 # Cambios de NovaStream
 
+## 0.5.0
+
+- **Instaladores.** Ahora se descarga un instalador por sistema: `NovaStream-0.5.0-macOS.pkg` para Mac y `NovaStream-0.5.0-Windows-Setup.exe` para Windows. Cada uno instala dos apps: **NovaStream Server** y **NovaStream Player**. En Mac se instalan en Aplicaciones. En Windows se instalan en tu usuario, sin permisos de administrador, con accesos en el menú Inicio y desinstalación desde Configuración.
+- **NovaStream Player**, para Mac y Windows. Es la app para ver tu biblioteca sin navegador, desde el mismo equipo o desde otro. Escribe la dirección del servidor, inicia sesión y la app recuerda los dos. Tiene pantalla completa, cambio de servidor y actualizaciones propias.
+- En el equipo del servidor, **Abrir como app** abre NovaStream Player ya conectado si está instalado.
+- La app del servidor pasa a llamarse **NovaStream Server**. En Mac, el instalador manda a la Papelera la copia antigua «NovaStream.app». Tus cuentas, bibliotecas y progreso se conservan.
+- En Mac, NovaStream solo funciona en Apple Silicon.
+
 ## 0.4.1
 
 - **Aviso automático de actualizaciones.** NovaStream comprueba si hay una versión nueva un minuto después de arrancar y luego una vez al día. Si la hay, avisa una sola vez con una notificación en macOS o un globo junto al reloj en Windows, y el menú muestra «Instalar NovaStream…». Al pulsarlo se ven las novedades y se instala con «Actualizar y reiniciar».

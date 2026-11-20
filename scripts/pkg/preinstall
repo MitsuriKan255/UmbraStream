@@ -1,0 +1,12 @@
+#!/bin/sh
+# Cierra NovaStream Server y NovaStream Player antes de sustituirlos.
+user="$(/usr/bin/stat -f%Su /dev/console)"
+if [ -n "$user" ] && [ "$user" != root ]; then
+    uid="$(/usr/bin/id -u "$user")"
+    for app in local.novastream.portable local.novastream.player; do
+        /bin/launchctl asuser "$uid" /usr/bin/sudo -u "$user" /usr/bin/osascript \
+            -e "if application id \"$app\" is running then tell application id \"$app\" to quit" >/dev/null 2>&1 || true
+    done
+    sleep 2
+fi
+exit 0

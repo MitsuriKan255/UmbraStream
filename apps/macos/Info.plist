@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>es</string>
-  <key>CFBundleDisplayName</key><string>NovaStream</string>
+  <key>CFBundleDisplayName</key><string>NovaStream Server</string>
   <key>CFBundleExecutable</key><string>NovaStream</string>
   <key>CFBundleIdentifier</key><string>local.novastream.menubar</string>
   <key>CFBundleIconFile</key><string>NovaStream.icns</string>
-  <key>CFBundleName</key><string>NovaStream</string>
+  <key>CFBundleName</key><string>NovaStream Server</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>CFBundleVersion</key><string>1</string>

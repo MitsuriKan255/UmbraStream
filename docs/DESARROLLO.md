@@ -133,9 +133,15 @@ npm run release -- --publish
 
 Repite lo anterior. Si el árbol de git está limpio, sube `main` y la etiqueta `v<versión>` al repositorio privado, crea la release en NovaStream-Downloads con las novedades del CHANGELOG y comprueba que el actualizador la encuentra. Añade `--prerelease` para marcarla como preliminar o `--skip-tests` para saltar las pruebas. Con `--check` se compila y verifica todo en `.cache/release` sin tocar NovaInstaller ni publicar.
 
-### NovaStream Media Player
+### NovaStream Player
 
-`apps/player` es la app cliente de macOS: una ventana con WebKit que se conecta a un servidor de NovaStream, con pantalla de conexión propia (`connect.html`), menús nativos, descargas, pantalla completa y actualizaciones desde NovaStream-Downloads (`NovaStream-<versión>-Media-Player-macOS.zip`). Se compila como binario universal con `sh scripts/build-player.sh`, que acepta `NOVA_PLAYER_OUTPUT`. Registra el enlace `novastream-player://connect?server=<url>`, que la app del servidor usa en «Abrir como app» cuando el Player está instalado.
+`apps/player` es el Player de macOS (WebKit, solo Apple Silicon) y `apps/windows-player` el de Windows (WebView2). Comparten la pantalla de conexión `apps/player/connect.html`, recuerdan el servidor y la sesión, abren en la propia app los enlaces del servidor y se actualizan desde NovaStream-Downloads con los paquetes `Player-macOS.zip` y `Player-Windows-x64.zip`. Los dos registran el enlace `novastream-player://connect?server=<url>`, que NovaStream Server usa en «Abrir como app» cuando el Player está instalado. El de macOS se compila con `sh scripts/build-player.sh`.
+
+### Instaladores
+
+`scripts/build-pkg.sh` crea el instalador de macOS con NovaStream Server y NovaStream Player: solo Apple Silicon, siempre en Aplicaciones, cierra las apps antes de instalar y después las deja a nombre del usuario para que puedan actualizarse solas. `apps/windows-setup` es el instalador de Windows: lleva dentro los paquetes del servidor y del Player, instala en `%LOCALAPPDATA%\Programs\NovaStream`, crea los accesos del menú Inicio y registra el desinstalador. `npm run release` genera y verifica los dos.
+
+Los ZIP de cada versión (`macOS-universal`, `macOS-project-universal`, `Windows-x64`, `Player-macOS` y `Player-Windows-x64`) son los paquetes de los actualizadores automáticos. Conservan sus nombres y su contenido para que las versiones ya instaladas sigan encontrando las nuevas.
 
 ### Preparar una distribución a mano
 

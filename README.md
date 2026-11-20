@@ -8,21 +8,20 @@ NovaStream es un **servidor multimedia personal autoalojado** para películas, s
 
 ## Instalar
 
-Descarga el ZIP de tu plataforma desde las [releases de NovaStream-Downloads](https://github.com/MitsuriKan255/NovaStream-Downloads/releases).
+Descarga el instalador de tu sistema desde las [releases de NovaStream-Downloads](https://github.com/MitsuriKan255/NovaStream-Downloads/releases/latest). Instala dos apps:
 
-| Plataforma | Requisitos | Inicio |
+- **NovaStream Server**: el servidor. Aparece en la barra de menús de macOS o junto al reloj en Windows.
+- **NovaStream Player**: la app para ver tu biblioteca sin navegador, en el mismo equipo o en otro. Escribe la dirección del servidor, inicia sesión y la app recordará los dos. En el equipo del servidor, **Abrir como app** abre el Player ya conectado.
+
+| Sistema | Instalador | Requisitos |
 | --- | --- | --- |
-| macOS | 13.5 o posterior, Apple Silicon | Abre `NovaStream.app` y busca su icono en la barra de menús. |
-| Windows | Windows 11 x64, Intel o AMD | Abre `NovaStream.exe` y busca su icono junto al reloj. Mantén `runtime` al lado del ejecutable. |
+| macOS | `NovaStream-…-macOS.pkg` | Apple Silicon, macOS 13.5 o posterior. Instala las apps en Aplicaciones. |
+| Windows | `NovaStream-…-Windows-Setup.exe` | Windows 11 x64, Intel o AMD. Instala en tu usuario, con accesos en el menú Inicio, sin permisos de administrador. |
 
-1. Extrae el ZIP completo.
-2. Desde el icono, elige **Abrir en navegador** o **Abrir como app**. El modo app utiliza Chrome o Chromium en macOS y Edge, Chrome o Chromium en Windows.
-3. Crea tu cuenta de administrador en el asistente inicial.
-4. En **Administración → Bibliotecas**, explora las carpetas del servidor o pega sus rutas. Ajusta el escaneo y los proveedores de cada biblioteca. Puedes seguir el proceso desde **Tareas**.
-
-### NovaStream Media Player
-
-Para ver tu biblioteca desde otro Mac sin navegador, instala **NovaStream Media Player** (`Media-Player-macOS.zip`, Apple Silicon e Intel). Escribe la dirección del servidor, inicia sesión con tu usuario y contraseña, y la app recordará los dos. En el Mac del servidor, **Abrir como app** abre el Player si está instalado.
+1. Abre el instalador y sigue los pasos.
+2. Abre **NovaStream Server** y crea tu cuenta de administrador en el asistente inicial.
+3. En **Administración → Bibliotecas**, explora las carpetas del servidor o pega sus rutas. Ajusta el escaneo y los proveedores de cada biblioteca. Puedes seguir el proceso desde **Tareas**.
+4. Abre **NovaStream Player**, o usa **Abrir en navegador** desde el icono del servidor.
 
 Las distribuciones incluyen el entorno del servidor y escuchan en `http://127.0.0.1:4330` por defecto. Si el equipo carece de FFmpeg y FFprobe, el primer inicio descarga una versión verificada. En caso de incidencia, abre **Mostrar logs** desde el icono.
 

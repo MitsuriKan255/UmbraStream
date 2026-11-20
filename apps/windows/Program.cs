@@ -352,6 +352,15 @@ internal sealed class Tray : ApplicationContext
                 Process.Start(new ProcessStartInfo(Address) { UseShellExecute = true })?.Dispose();
                 return;
             }
+            // Con NovaStream Player instalado, «Abrir como app» lo abre ya conectado a este servidor.
+            using (var player = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Classes\novastream-player\shell\open\command"))
+            {
+                if (player?.GetValue("") is string command && command.Length > 0)
+                {
+                    Process.Start(new ProcessStartInfo("novastream-player://connect?server=" + Uri.EscapeDataString(Address)) { UseShellExecute = true })?.Dispose();
+                    return;
+                }
+            }
             var chromium = FindChromium() ?? throw new InvalidOperationException("Instala Edge, Chrome o Chromium, o selecciónalo en Preferencias.");
             var profile = Path.Combine(state, "Browser");
             string preferences = Path.Combine(profile, "Default", "Preferences");

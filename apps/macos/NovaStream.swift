@@ -139,7 +139,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
 
     @objc private func openWeb() {
         guard let address = server.url else { return }
-        // Con NovaStream Media Player instalado, «Abrir como app» lo abre ya conectado a este servidor.
+        // Con NovaStream Player instalado, «Abrir como app» lo abre ya conectado a este servidor.
         if NSWorkspace.shared.urlForApplication(withBundleIdentifier: "local.novastream.player") != nil,
            var link = URLComponents(string: "novastream-player://connect") {
             link.queryItems = [URLQueryItem(name: "server", value: address.absoluteString)]

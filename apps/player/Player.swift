@@ -96,7 +96,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
         configuration.preferences.isElementFullscreenEnabled = true
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
         configuration.userContentController.add(self, name: "connect")
-        configuration.applicationNameForUserAgent = "NovaStreamMediaPlayer/" + PlayerUpdater.currentVersion
+        configuration.applicationNameForUserAgent = "NovaStreamPlayer/" + PlayerUpdater.currentVersion
 
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
@@ -152,7 +152,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
 
     private func showConnect(error: String? = nil) {
         server = nil
-        window.title = "NovaStream Media Player"
+        window.title = "NovaStream Player"
         guard let page = Bundle.main.url(forResource: "connect", withExtension: "html") else { return }
         let address = ServerAddress.saved.map { [$0.host, $0.port.map(String.init)].compactMap { $0 }.joined(separator: ":") } ?? ""
         pendingConnectMessage = (address, error)
@@ -292,13 +292,13 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
         }
         let update = item("Buscar actualizaciones…", #selector(checkForUpdates), target: self)
         updateItem = update
-        submenu("NovaStream Media Player", [
-            item("Acerca de NovaStream Media Player", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+        submenu("NovaStream Player", [
+            item("Acerca de NovaStream Player", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
             update, .separator(),
-            item("Ocultar NovaStream Media Player", #selector(NSApplication.hide(_:)), "h"),
+            item("Ocultar NovaStream Player", #selector(NSApplication.hide(_:)), "h"),
             item("Ocultar otros", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
             .separator(),
-            item("Salir de NovaStream Media Player", #selector(NSApplication.terminate(_:)), "q")
+            item("Salir de NovaStream Player", #selector(NSApplication.terminate(_:)), "q")
         ])
         submenu("Edición", [
             item("Deshacer", Selector(("undo:")), "z"), item("Rehacer", Selector(("redo:")), "z", [.command, .shift]), .separator(),
@@ -335,7 +335,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
     private func show(_ error: Error) {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "NovaStream Media Player"
+        alert.messageText = "NovaStream Player"
         alert.informativeText = error.localizedDescription
         alert.runModal()
     }
@@ -357,14 +357,14 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
 
     private func checkInBackground() async {
         guard let release = try? await updater.latest() else { return }
-        updateItem?.title = "Instalar NovaStream Media Player " + release.version + "…"
+        updateItem?.title = "Instalar NovaStream Player " + release.version + "…"
         let defaults = UserDefaults.standard
         guard defaults.string(forKey: "NovaNotifiedVersion") != release.version else { return }
         defaults.set(release.version, forKey: "NovaNotifiedVersion")
         let center = UNUserNotificationCenter.current()
         guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
         let content = UNMutableNotificationContent()
-        content.title = "NovaStream Media Player " + release.version + " disponible"
+        content.title = "NovaStream Player " + release.version + " disponible"
         content.body = "Pulsa para ver las novedades e instalarla."
         try? await center.add(UNNotificationRequest(identifier: "update-" + release.version, content: content, trigger: nil))
     }
@@ -386,12 +386,12 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
                 guard let release = try await updater.latest() else {
                     let alert = NSAlert()
                     alert.messageText = "Ya tienes la última versión"
-                    alert.informativeText = "NovaStream Media Player " + PlayerUpdater.currentVersion
+                    alert.informativeText = "NovaStream Player " + PlayerUpdater.currentVersion
                     alert.runModal()
                     return
                 }
                 let alert = NSAlert()
-                alert.messageText = "NovaStream Media Player " + release.version + " disponible"
+                alert.messageText = "NovaStream Player " + release.version + " disponible"
                 alert.informativeText = "Versión instalada " + PlayerUpdater.currentVersion
                 if !release.notes.isEmpty {
                     let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 390, height: 150))
@@ -459,7 +459,7 @@ final class PlayerUpdater: Sendable {
             let version = String(tag.dropFirst())
             guard Self.parts(version) != nil, Self.newer(version, than: Self.currentVersion),
                   best.map({ Self.newer(version, than: $0.version) }) ?? true else { continue }
-            let name = "NovaStream-" + version + "-Media-Player-macOS.zip"
+            let name = "NovaStream-" + version + "-Player-macOS.zip"
             let expected = "https://github.com/" + Self.repository + "/releases/download/" + tag + "/" + name
             guard let asset = (release["assets"] as? [[String: Any]])?.first(where: { $0["name"] as? String == name && $0["state"] as? String == "uploaded" }),
                   asset["browser_download_url"] as? String == expected, let url = URL(string: expected),
@@ -476,7 +476,7 @@ final class PlayerUpdater: Sendable {
         let target = Bundle.main.bundleURL
         let fm = FileManager.default
         guard fm.isWritableFile(atPath: target.deletingLastPathComponent().path) else {
-            throw Problem.message("No se puede actualizar en esta carpeta. Mueve NovaStream Media Player a Aplicaciones.")
+            throw Problem.message("No se puede actualizar en esta carpeta. Mueve NovaStream Player a Aplicaciones.")
         }
         let work = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: target, create: true)
         defer { try? fm.removeItem(at: work) }
@@ -491,7 +491,9 @@ final class PlayerUpdater: Sendable {
         }
         let extracted = work.appendingPathComponent("extracted")
         try run("/usr/bin/ditto", ["-x", "-k", archive.path, extracted.path])
-        let app = extracted.appendingPathComponent(target.lastPathComponent)
+        guard let app = try fm.contentsOfDirectory(at: extracted, includingPropertiesForKeys: nil).first(where: { $0.pathExtension == "app" }) else {
+            throw Problem.message("El paquete de la actualización no contiene la app.")
+        }
         try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path])
         guard let info = Bundle(url: app)?.infoDictionary, info["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
               info["CFBundleShortVersionString"] as? String == release.version else {

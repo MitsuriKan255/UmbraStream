@@ -1,0 +1,6 @@
+NovaStream Player {{version}} para Windows 11
+============================================
+
+Es la app para ver tu biblioteca de NovaStream sin usar el navegador. Se conecta a un NovaStream Server que ya esté funcionando en tu red. Normalmente se instala con «Instalar NovaStream.exe»; este paquete lo usa su actualizador automático.
+
+Ábrela y escribe la dirección del servidor, por ejemplo 192.168.1.20:4330. Después inicia sesión con tu usuario y contraseña. Para cambiar de servidor usa Servidor → Cambiar de servidor (Ctrl+Mayús+K).
