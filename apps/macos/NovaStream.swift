@@ -166,7 +166,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
                     pendingUpdate = try await command.request(["prepare", bundle.bundlePath, type, current, version,
                         String(ProcessInfo.processInfo.processIdentifier)])
                     progress.close()
-                    NSApp.terminate(nil)
+                    Self.requestQuit()
                 case "feed-unavailable":
                     alert.messageText = "No se pudieron consultar las publicaciones"
                     alert.informativeText = "Puedes consultar las descargas de NovaStream en GitHub."
@@ -247,7 +247,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
         case .failed, .external:
             startup.report("failed")
             updateStartup = nil
-            NSApp.terminate(nil)
+            Self.requestQuit()
         default: break
         }
     }
@@ -269,6 +269,12 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
     }
 
     @objc private func quit() { NSApp.terminate(nil) }
+
+    /// Cierra la app en el siguiente ciclo. Llamar a terminate desde una tarea bloquea la app: AppKit espera
+    /// dentro de la llamada a que se apague el servidor, y esa tarea necesita el mismo hilo para empezar.
+    private static func requestQuit() {
+        NSApp.perform(#selector(NSApplication.terminate(_:)), with: nil, afterDelay: 0)
+    }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !shuttingDown else { return .terminateLater }

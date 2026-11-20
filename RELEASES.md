@@ -2,6 +2,12 @@
 
 English notes for each version. They are published as the description of each release in NovaStream-Downloads.
 
+## 0.5.2
+
+- **NovaStream Server (Mac):** **Actualizar y reiniciar** (Update and restart) no longer freezes the app. The download finished, but the app never closed to install the new version.
+- Updates left unfinished are removed automatically after an hour.
+- If you have 0.5.0 or 0.5.1 on a Mac, install this version once with the `.pkg` installer. From then on, updates install by themselves. Windows was not affected.
+
 ## 0.5.1
 
 - **NovaStream Player (Mac):** downloading a backup or opening an image no longer sends you back to the connection screen.

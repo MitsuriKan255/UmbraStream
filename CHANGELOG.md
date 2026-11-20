@@ -1,5 +1,11 @@
 # Cambios de NovaStream
 
+## 0.5.2
+
+- **NovaStream Server (Mac):** «Actualizar y reiniciar» ya no deja la app bloqueada. La descarga terminaba, pero la app no llegaba a cerrarse para instalar la versión nueva.
+- Las actualizaciones que se quedan a medias se borran solas al cabo de una hora.
+- Si tienes la 0.5.0 o la 0.5.1 en un Mac, instala esta versión una vez con el instalador `.pkg`. Desde aquí, las actualizaciones se instalan solas. Windows no estaba afectado.
+
 ## 0.5.1
 
 - **NovaStream Player (Mac):** descargar una copia de seguridad o abrir una imagen ya no devuelve a la pantalla de conexión.

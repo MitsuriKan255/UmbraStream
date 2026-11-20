@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { access, copyFile, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { access, copyFile, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { execFile, spawn } from 'node:child_process';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { Readable, Transform } from 'node:stream';
@@ -120,11 +120,13 @@ async function extract(archive, destination, type, expectedVersion) {
   if (version !== expectedVersion) throw new Error('La versión interna del paquete no coincide.');
 }
 
+// Borra las actualizaciones terminadas y las que quedaron a medias hace más de una hora.
 async function cleanFinished(parent) {
   for (const entry of await readdir(parent, { withFileTypes: true })) {
     if (!entry.isDirectory() || !entry.name.startsWith(workPrefix)) continue;
     const folder = join(parent, entry.name);
-    if (await exists(join(folder, 'finished'))) await rm(folder, { recursive: true, force: true }).catch(() => {});
+    const abandoned = await stat(folder).then(info => Date.now() - info.mtimeMs > 3600000, () => false);
+    if (abandoned || await exists(join(folder, 'finished'))) await rm(folder, { recursive: true, force: true }).catch(() => {});
   }
 }
 
