@@ -1,0 +1,175 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Installation {
+  id Int @id
+}
+
+model User {
+  id           String @id @default(uuid())
+  username     String @unique
+  name         String
+  passwordHash String
+  role         String @default("user")
+  active       Boolean @default(true)
+  createdAt    DateTime @default(now())
+  sessions     Session[]
+  grants       LibraryGrant[]
+  activity     Activity[]
+}
+
+model Session {
+  tokenHash String @id
+  userId    String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model Library {
+  id              String @id @default(uuid())
+  name            String
+  kind            String
+  language        String @default("es-ES")
+  externalMetadata Boolean @default(true)
+  createdAt       DateTime @default(now())
+  roots           LibraryRoot[]
+  items           Media[]
+  jobs            ScanJob[]
+  grants          LibraryGrant[]
+}
+
+model LibraryRoot {
+  id        String @id @default(uuid())
+  libraryId String
+  path      String
+  library   Library @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  files     MediaFile[]
+
+  @@unique([libraryId, path])
+}
+
+model LibraryGrant {
+  userId    String
+  libraryId String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  library   Library @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+
+  @@id([userId, libraryId])
+}
+
+model Media {
+  id          String @id @default(uuid())
+  identity    String
+  libraryId   String
+  library     Library @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  kind        String
+  parentId    String?
+  parent      Media? @relation("Hierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children    Media[] @relation("Hierarchy")
+  title       String
+  year        Int?
+  overview    String?
+  genres      String @default("|")
+  rating      Float?
+  artwork     String?
+  backdrop    String?
+  details     Json
+  overrides   Json?
+  season      Int?
+  episode     Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  files       MediaFile[]
+  activity    Activity[]
+
+  @@unique([libraryId, identity])
+  @@index([libraryId, kind, createdAt])
+  @@index([parentId, season, episode])
+}
+
+model MediaFile {
+  id           String @id @default(uuid())
+  rootId       String
+  root         LibraryRoot @relation(fields: [rootId], references: [id], onDelete: Cascade)
+  mediaId      String
+  media        Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  relativePath String
+  size         BigInt
+  modifiedMs   Float
+  mime         String
+  duration     Float?
+  technical    Json
+
+  @@unique([rootId, relativePath])
+  @@index([mediaId])
+}
+
+model Activity {
+  userId     String
+  mediaId    String
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  media      Media @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  position   Float @default(0)
+  duration   Float @default(0)
+  watched    Boolean @default(false)
+  watchlist  Boolean @default(false)
+  favorite   Boolean @default(false)
+  playedAt   DateTime?
+  updatedAt  DateTime @updatedAt
+
+  @@id([userId, mediaId])
+  @@index([userId, playedAt])
+}
+
+model ScanJob {
+  id          String @id @default(uuid())
+  libraryId   String
+  library     Library @relation(fields: [libraryId], references: [id], onDelete: Cascade)
+  mode        String
+  status      String @default("queued")
+  activeKey   String? @unique
+  total       Int @default(0)
+  processed   Int @default(0)
+  attempt     Int @default(0)
+  errorCount  Int @default(0)
+  errors      ScanError[]
+  cancelRequested Boolean @default(false)
+  createdAt   DateTime @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+
+  @@index([status, createdAt])
+  @@index([libraryId, createdAt])
+}
+
+model ScanError {
+  id      Int @id @default(autoincrement())
+  jobId   String
+  job     ScanJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  file    String
+  message String
+  time    DateTime @default(now())
+
+  @@index([jobId])
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model AuditLog {
+  id      Int @id @default(autoincrement())
+  action  String
+  actor   String?
+  message String
+  time    DateTime @default(now())
+}

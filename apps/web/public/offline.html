@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Descargas · NovaStream</title>
+  <link rel="icon" href="/nova.svg">
+  <link rel="stylesheet" href="/offline.css">
+</head>
+<body>
+  <main>
+    <header><a href="/"><img src="/nova.svg" width="30" height="30" alt=""> NovaStream</a></header>
+    <h1>Descargas guardadas</h1>
+    <p id="connection" role="status"></p>
+    <section id="player" hidden aria-labelledby="player-title">
+      <h2 id="player-title"></h2>
+      <video id="video" controls playsinline preload="metadata"></video>
+    </section>
+    <ul id="library"></ul>
+  </main>
+  <script src="/offline-player.js" defer></script>
+</body>
+</html>

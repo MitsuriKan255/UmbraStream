@@ -1,0 +1,16 @@
+.env
+node_modules/
+.npm-cache/
+.cache/
+**/dist/
+data/*
+!data/.gitkeep
+test-results/
+playwright-report/
+.DS_Store
+/Library/
+
+NovaStream.app/
+apps/windows/bin/
+apps/windows/obj/
+apps/windows/NovaStream.ico

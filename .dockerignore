@@ -1,0 +1,12 @@
+.git
+.env
+Library
+data
+node_modules
+.npm-cache
+.cache
+**/dist
+test-results
+playwright-report
+
+NovaStream.app/
