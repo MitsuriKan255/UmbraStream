@@ -1,4 +1,5 @@
 import AppKit
+import UserNotifications
 
 @main
 struct NovaStreamLauncher {
@@ -44,7 +45,7 @@ struct NovaStreamLauncher {
 }
 
 @MainActor
-final class LauncherDelegate: NSObject, NSApplicationDelegate {
+final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     private let server: Server = {
         let bundle = Bundle.main
         let portable = bundle.object(forInfoDictionaryKey: "NovaPortable") as? Bool == true
@@ -62,6 +63,8 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
     private var logs: LogsWindow?
     private var preferences: PreferencesWindow?
     private var externalMonitor: Timer?
+    private var updateTimer: Timer?
+    private var availableVersion: String?
     private var shuttingDown = false
     private var updating = false
     private var pendingUpdate: UpdateReply?
@@ -98,6 +101,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
         }
         updateMenu()
         Task { await server.start() }
+        scheduleUpdateChecks()
         if CommandLine.arguments.contains("--nova-update-rollback") {
             showError(Problem.message("La nueva versión no arrancó. Se recuperó la versión anterior."))
         }
@@ -119,6 +123,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
         actions["web"]?.isEnabled = state.ready && !shuttingDown
         actions["settings"]?.isEnabled = !shuttingDown
         actions["updates"]?.isEnabled = !shuttingDown && !updating
+        actions["updates"]?.title = availableVersion.map { "Instalar NovaStream " + $0 + "…" } ?? "Buscar actualizaciones"
         actions["quit"]?.isEnabled = !shuttingDown && !updating
         actions["restart"]?.title = state.ready || server.ownsServer ? "Reiniciar servidor" : "Iniciar servidor"
         let external: Bool
@@ -150,15 +155,13 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
             }
             do {
                 let bundle = Bundle.main
-                let type = (bundle.bundleIdentifier == "local.novastream.portable") ? "mac" : "project"
-                guard let node = server.nodePath,
-                      let current = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else {
+                guard let (command, current, type) = updateContext() else {
                     throw Problem.message("No se pudo identificar esta instalación de NovaStream.")
                 }
-                let command = UpdateCommand(node: node, script: server.root.appendingPathComponent("scripts/update.mjs").path)
                 progress.show("Buscando actualizaciones…")
                 let release = try await command.request(["check", current, type])
                 progress.close()
+                availableVersion = release.state == "available" ? release.version : nil
                 let alert = NSAlert()
                 switch release.state {
                 case "current":
@@ -211,6 +214,55 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func updateContext() -> (UpdateCommand, String, String)? {
+        let bundle = Bundle.main
+        let type = (bundle.bundleIdentifier == "local.novastream.portable") ? "mac" : "project"
+        guard let node = server.nodePath,
+              let current = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else { return nil }
+        return (UpdateCommand(node: node, script: server.root.appendingPathComponent("scripts/update.mjs").path), current, type)
+    }
+
+    // Comprueba en silencio un minuto después de arrancar y luego cada día. Solo avisa una vez por versión.
+    private func scheduleUpdateChecks() {
+        UNUserNotificationCenter.current().delegate = self
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                await self?.checkInBackground()
+                self?.updateTimer = Timer.scheduledTimer(withTimeInterval: 24 * 60 * 60, repeats: true) { [weak self] _ in
+                    Task { @MainActor in await self?.checkInBackground() }
+                }
+            }
+        }
+    }
+
+    private func checkInBackground() async {
+        guard !updating, !shuttingDown, updateStartup == nil, let (command, current, type) = updateContext(),
+              let release = try? await command.request(["check", current, type]) else { return }
+        availableVersion = release.state == "available" ? release.version : nil
+        updateMenu()
+        guard let version = availableVersion else { return }
+        let defaults = UserDefaults.standard
+        guard defaults.string(forKey: "NovaNotifiedVersion") != version else { return }
+        defaults.set(version, forKey: "NovaNotifiedVersion")
+        let center = UNUserNotificationCenter.current()
+        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "NovaStream " + version + " disponible"
+        content.body = "Pulsa para ver las novedades e instalarla."
+        try? await center.add(UNNotificationRequest(identifier: "update-" + version, content: content, trigger: nil))
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        Task { @MainActor in self.checkForUpdates() }
+        completionHandler()
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+
     private func reportUpdateStartup() {
         guard let startup = updateStartup else { return }
         switch server.state {
@@ -248,6 +300,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
         if updating && pendingUpdate == nil { return .terminateCancel }
         shuttingDown = true
         externalMonitor?.invalidate()
+        updateTimer?.invalidate()
         updateMenu()
         Task {
             var stopped = await server.shutdown()

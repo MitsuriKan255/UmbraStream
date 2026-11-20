@@ -51,6 +51,8 @@ internal sealed class Tray : ApplicationContext
     private readonly ToolStripMenuItem updates = new("Buscar actualizaciones");
     private readonly ToolStripMenuItem quit = new("Salir de NovaStream");
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 800 };
+    private readonly System.Windows.Forms.Timer updateTimer = new() { Interval = 60_000 };
+    private string? availableVersion;
     private readonly object logLock = new();
 
     private Process? process;
@@ -64,6 +66,7 @@ internal sealed class Tray : ApplicationContext
     private int listenPort;
     private string Log => Path.Combine(state, "server.log");
     private string PrefsFile => Path.Combine(state, "tray.json");
+    private string NotifiedFile => Path.Combine(state, "update-notified.txt");
     private string Address => "http://127.0.0.1:" + listenPort + "/";
 
     public Tray()
@@ -84,6 +87,13 @@ internal sealed class Tray : ApplicationContext
         preferencesItem.Click += (_, _) => ShowPreferences();
         tray.DoubleClick += (_, _) => { if (ready) OpenBrowser(true); else if (!busy) ShowLogs(); };
         timer.Tick += FirstStart;
+        tray.BalloonTipClicked += async (_, _) => { if (availableVersion is not null) await CheckForUpdates(); };
+        updateTimer.Tick += async (_, _) =>
+        {
+            updateTimer.Interval = 24 * 60 * 60 * 1000;
+            await CheckInBackground();
+        };
+        if (updateStartup is null) updateTimer.Start();
         updateStartup?.Report("starting");
         Update("Iniciando servidor…");
         if (Environment.GetCommandLineArgs().Contains("--nova-update-rollback"))
@@ -307,6 +317,7 @@ internal sealed class Tray : ApplicationContext
     {
         if (quitting) return;
         quitting = true;
+        updateTimer.Stop();
         startup?.Cancel();
         Update("Cerrando NovaStream…");
         try { await Stop(true); }
@@ -354,6 +365,32 @@ internal sealed class Tray : ApplicationContext
         catch (Exception error) { ShowError(error.Message); }
     }
 
+    private static string CurrentVersion => System.Reflection.Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
+
+    // Comprueba en silencio un minuto después de arrancar y luego cada día. Solo avisa una vez por versión.
+    private async Task CheckInBackground()
+    {
+        if (updating || quitting) return;
+        try
+        {
+            var release = await new UpdateCommand(root).Request("check", CurrentVersion, "windows");
+            ShowAvailable(release.State == "available" ? release.Version : null);
+            if (availableVersion is null) return;
+            var notified = File.Exists(NotifiedFile) ? File.ReadAllText(NotifiedFile).Trim() : "";
+            if (notified == availableVersion) return;
+            File.WriteAllText(NotifiedFile, availableVersion);
+            tray.ShowBalloonTip(10000, "NovaStream " + availableVersion + " disponible", "Haz clic para ver las novedades e instalarla.", ToolTipIcon.Info);
+        }
+        catch (Exception error) when (error is not OutOfMemoryException) { }
+    }
+
+    private void ShowAvailable(string? version)
+    {
+        availableVersion = version;
+        updates.Text = version is null ? "Buscar actualizaciones" : "Instalar NovaStream " + version + "…";
+        updates.Font = new Font(updates.Font, version is null ? FontStyle.Regular : FontStyle.Bold);
+    }
+
     private async Task CheckForUpdates()
     {
         if (updating || quitting) return;
@@ -362,11 +399,12 @@ internal sealed class Tray : ApplicationContext
         using var progress = new UpdateProgress();
         try
         {
-            string current = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
+            string current = CurrentVersion;
             var command = new UpdateCommand(root);
             progress.Display("Buscando actualizaciones…");
             var release = await command.Request("check", current, "windows");
             progress.Hide();
+            ShowAvailable(release.State == "available" ? release.Version : null);
             switch (release.State)
             {
                 case "current":

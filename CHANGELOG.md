@@ -1,5 +1,10 @@
 # Cambios de NovaStream
 
+## 0.4.1
+
+- **Aviso automático de actualizaciones.** NovaStream comprueba si hay una versión nueva un minuto después de arrancar y luego una vez al día. Si la hay, avisa una sola vez con una notificación en macOS o un globo junto al reloj en Windows, y el menú muestra «Instalar NovaStream…». Al pulsarlo se ven las novedades y se instala con «Actualizar y reiniciar».
+- Desde la 0.4.0, pulsa «Buscar actualizaciones» una última vez para instalar esta versión. A partir de aquí te avisará sola.
+
 ## 0.4.0
 
 - **Mac con Intel: la 0.3.9 es su última versión.** Desde la 0.4.0, la edición de macOS solo funciona en Mac con Apple Silicon. Si usas un Mac con Intel, no pulses «Actualizar y reiniciar»: NovaStream recupera la 0.3.9 automáticamente, pero descargará la versión nueva para nada. Windows 11 sigue funcionando en equipos con Intel o AMD.
