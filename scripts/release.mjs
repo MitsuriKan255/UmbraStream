@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Prepara y publica una versión de NovaStream.
 //
-//   npm run release -- bump 0.4.0      Cambia la versión en todos los archivos y añade su apartado a CHANGELOG.md.
+//   npm run release -- bump 0.4.0      Cambia la versión en todos los archivos y añade su apartado a CHANGELOG.md y RELEASES.md.
 //   npm run release                    Compila, empaqueta y verifica los ZIP en ../NovaInstaller (no publica nada).
 //   npm run release -- --publish       Además sube el código al repo privado y crea la release en NovaStream-Downloads.
 //
@@ -31,6 +31,7 @@ const flag = name => args.includes(name);
 const exists = path => access(path).then(() => true, () => false);
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const placeholder = '- (describe los cambios)';
+const englishPlaceholder = '- (describe the changes in English)';
 
 const editions = [
   // Paquetes del actualizador automático. Las personas descargan los instaladores (.pkg y .exe) que se crean a partir de ellos.
@@ -69,8 +70,9 @@ async function currentVersion() {
   return JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).version;
 }
 
-async function changelogSection(version) {
-  const text = await readFile(join(root, 'CHANGELOG.md'), 'utf8');
+// CHANGELOG.md es el historial en español; RELEASES.md tiene las notas en inglés que se publican en cada release.
+async function changelogSection(version, file = 'CHANGELOG.md') {
+  const text = await readFile(join(root, file), 'utf8');
   const match = text.match(new RegExp('^## ' + version.replaceAll('.', '\\.') + '\\s*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))', 'm'));
   return match ? match[1].trim() : null;
 }
@@ -84,10 +86,13 @@ async function checkVersion(version) {
   const notes = await changelogSection(version);
   if (!notes) problems.push('CHANGELOG.md no tiene el apartado «## ' + version + '»');
   else if (notes.includes(placeholder)) problems.push('CHANGELOG.md aún tiene el texto de ejemplo en ' + version);
+  const english = await changelogSection(version, 'RELEASES.md');
+  if (!english) problems.push('RELEASES.md no tiene el apartado «## ' + version + '» con las notas en inglés');
+  else if (english.includes(englishPlaceholder)) problems.push('RELEASES.md aún tiene el texto de ejemplo en ' + version);
   const updater = await readFile(join(root, 'scripts/update.mjs'), 'utf8');
   if (!updater.includes("'" + downloadsRepo + "'")) problems.push('scripts/update.mjs no consulta ' + downloadsRepo);
   if (problems.length) throw new Error('La versión no está lista:\n  - ' + problems.join('\n  - '));
-  return notes;
+  return english;
 }
 
 async function bump(next) {
@@ -107,7 +112,12 @@ async function bump(next) {
   if (!await changelogSection(next)) {
     await writeFile(changelog, text.replace(/^## /m, '## ' + next + '\n\n' + placeholder + '\n\n## '));
   }
-  console.log('Versión cambiada de ' + previous + ' a ' + next + '. Escribe las novedades en CHANGELOG.md antes de publicar.');
+  const releases = join(root, 'RELEASES.md');
+  const notes = await readFile(releases, 'utf8');
+  if (!await changelogSection(next, 'RELEASES.md')) {
+    await writeFile(releases, notes.replace(/^## /m, '## ' + next + '\n\n' + englishPlaceholder + '\n\n## '));
+  }
+  console.log('Versión cambiada de ' + previous + ' a ' + next + '. Escribe las novedades en CHANGELOG.md (español) y RELEASES.md (inglés) antes de publicar.');
 }
 
 // ---------- Descargas verificadas ----------
@@ -425,11 +435,12 @@ async function publish(version, notes, output, zips, installers) {
   await exec('git', ['push', 'origin', tag]);
 
   step('Creando la release ' + tag + ' en ' + downloadsRepo);
-  const body = '## Descargar\n\n' +
-    '- **NovaStream-' + version + '-macOS.pkg** · Instalador para Mac con Apple Silicon. Instala NovaStream Server y NovaStream Player en Aplicaciones.\n' +
-    '- **NovaStream-' + version + '-Windows-Setup.exe** · Instalador para Windows 11 (Intel o AMD). Instala NovaStream Server y NovaStream Player.\n\n' +
-    '## Novedades\n\n' + notes + '\n\n## Otros archivos\n\n' +
-    'Los ZIP los usan las actualizaciones automáticas de las apps; no hace falta descargarlos. `SHA256SUMS.txt` contiene las sumas de verificación de todos los archivos.\n';
+  // La descripción de la release se publica en inglés con las notas de RELEASES.md.
+  const body = '## Download\n\n' +
+    '- **NovaStream-' + version + '-macOS.pkg** · Installer for Macs with Apple Silicon. Installs NovaStream Server and NovaStream Player in Applications.\n' +
+    '- **NovaStream-' + version + '-Windows-Setup.exe** · Installer for Windows 11 (Intel or AMD). Installs NovaStream Server and NovaStream Player.\n\n' +
+    "## What's new\n\n" + notes + '\n\n## Other files\n\n' +
+    "The ZIP files are used by the apps' automatic updates; you don't need to download them. `SHA256SUMS.txt` contains the checksums of every file.\n";
   const notesFile = join(output, 'notas.md');
   await writeFile(notesFile, body);
   await exec('gh', ['release', 'create', tag, '-R', downloadsRepo, '--title', 'NovaStream ' + version, '--notes-file', notesFile,

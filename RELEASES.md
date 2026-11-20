@@ -1,0 +1,39 @@
+# NovaStream release notes
+
+English notes for each version. They are published as the description of each release in NovaStream-Downloads.
+
+## 0.5.1
+
+- **NovaStream Player (Mac):** downloading a backup or opening an image no longer sends you back to the connection screen.
+- The first time you open a large library, all the posters show up; before, some kept the generic icon until you reloaded.
+- **Local network access** only shows your home network address (and Tailscale), with a label, and no longer lists VPN addresses.
+- A new library without a name takes the name of its type, for example "Series".
+- Automatic backups start once the administrator account exists. In Backups, the "Elegir" (Choose) button sits next to the folder field.
+- The Windows installer is more robust when checking whether NovaStream is open.
+- NovaStream Server for Mac is built for Apple Silicon only.
+
+## 0.5.0
+
+- **Installers.** There is now one installer per system: `NovaStream-0.5.0-macOS.pkg` for Mac and `NovaStream-0.5.0-Windows-Setup.exe` for Windows. Each one installs two apps: **NovaStream Server** and **NovaStream Player**. On Mac they go to Applications. On Windows they install for your user, without administrator rights, with Start menu shortcuts and uninstall from Settings.
+- **NovaStream Player** for Mac and Windows. It's the app to watch your library without a browser, on the same computer or another one. Type the server address, sign in, and the app remembers both. It has full screen, server switching and its own updates.
+- On the server's computer, **Abrir como app** (Open as app) opens NovaStream Player already connected when it's installed.
+- The server app is now called **NovaStream Server**. On Mac, the installer moves the old "NovaStream.app" to the Trash. Your accounts, libraries and progress are kept.
+- On Mac, NovaStream only runs on Apple Silicon.
+
+## 0.4.1
+
+- **Automatic update notifications.** NovaStream checks for a new version one minute after it starts and then once a day. If there is one, it lets you know once, with a notification on macOS or a balloon next to the clock on Windows, and the menu shows "Instalar NovaStream…" (Install NovaStream…). Click it to read what's new and install with **Actualizar y reiniciar** (Update and restart).
+- From 0.4.0, click **Buscar actualizaciones** (Check for updates) one last time to install this version. From then on it will tell you by itself.
+
+## 0.4.0
+
+- **Intel Macs: 0.3.9 is their last version.** From 0.4.0, the macOS edition only runs on Apple Silicon Macs. If you use an Intel Mac, don't click **Actualizar y reiniciar** (Update and restart): NovaStream restores 0.3.9 automatically, but it would download the new version for nothing. Windows 11 still runs on Intel and AMD PCs.
+- **Local network access**, on by default. Other devices on your network or on Tailscale can connect. The addresses and the switch are in **Administración → General**. Connections from the internet are always rejected, and the administrator account can only be created on the server itself.
+- **Automatic backups**: one backup a day, the latest 7 are kept, and you can also save them to another folder such as iCloud Drive or an external drive. Set it up in **Administración → Copias de seguridad** (Backups).
+- Updated the web file server to fix two security issues.
+- The macOS edition is about 60 MB smaller.
+
+## 0.3.9
+
+- **Buscar actualizaciones** (Check for updates) now looks for public releases in NovaStream-Downloads on macOS and Windows. From 0.3.8 or earlier, install this version once manually.
+- Packages no longer include `.map` debugging files, so they are smaller.

@@ -119,7 +119,7 @@ En Windows, el modo automático intenta Intel Quick Sync y AMD AMF según el có
 npm run release -- bump 0.4.0
 ```
 
-Cambia la versión en `package.json`, `package-lock.json`, el proyecto de Windows, el cliente de Jellyfin y las pruebas, y añade el apartado `## 0.4.0` a `CHANGELOG.md`. Escribe ahí las novedades y haz commit.
+Cambia la versión en `package.json`, `package-lock.json`, el proyecto de Windows, el cliente de Jellyfin y las pruebas, y añade el apartado `## 0.4.0` a `CHANGELOG.md` (en español) y a `RELEASES.md` (en inglés). Escribe las novedades en los dos y haz commit. La descripción de cada release en NovaStream-Downloads se publica en inglés con el texto de `RELEASES.md`.
 
 ```sh
 npm run release
