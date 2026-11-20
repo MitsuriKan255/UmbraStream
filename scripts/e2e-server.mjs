@@ -1,11 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const project = fileURLToPath(new URL('../', import.meta.url));
 const data = resolve(project, 'data');
 mkdirSync(data, { recursive: true });
+// Borra las bases de pruebas que dejaron ejecuciones anteriores. e2e-media guarda los vídeos de prueba y se reutiliza.
+for (const entry of readdirSync(data)) if (/^e2e-[A-Za-z0-9]{6}$/.test(entry)) rmSync(resolve(data, entry), { recursive: true, force: true });
 const test = mkdtempSync(resolve(data, 'e2e-'));
 const fixture = resolve(data, 'e2e-media');
 const media = process.env.NOVA_E2E_MEDIA || fixture;
@@ -34,5 +36,9 @@ execFileSync(process.execPath, ['scripts/prisma.mjs','migrate','deploy'], { cwd:
 const { createApp } = await import('../apps/server/dist/app.js');
 const { loadConfig } = await import('../apps/server/dist/config.js');
 const app = await createApp(loadConfig(env), { logger: false });
-for (const name of ['SIGTERM', 'SIGINT']) process.once(name, async () => { await app.close(); process.exit(0); });
+for (const name of ['SIGTERM', 'SIGINT']) process.once(name, async () => {
+  await app.close();
+  rmSync(test, { recursive: true, force: true });
+  process.exit(0);
+});
 await app.listen({ host: env.HOST, port: Number(env.PORT) });

@@ -37,7 +37,7 @@ export async function readJellyfin(url: string, username: string, password: stri
   const deadline = AbortSignal.any([cancelled, AbortSignal.timeout(120000)]);
   async function fetchJson<T>(path: string, schema: z.ZodType<T>, body?: object) {
     const authorization = 'MediaBrowser Client="NovaStream", Device="Local Import", DeviceId="' + device +
-      '", Version="0.3.9"' + (token ? ', Token="' + token + '"' : '');
+      '", Version="0.4.0"' + (token ? ', Token="' + token + '"' : '');
     try {
       const response = await fetch(base + path, {
         redirect: 'error', signal: AbortSignal.any([deadline, AbortSignal.timeout(10000)]), method: body ? 'POST' : 'GET',
@@ -88,7 +88,7 @@ export async function readJellyfin(url: string, username: string, password: stri
   } finally {
     // Session tokens are used only while fetching the preview.
     if (!deadline.aborted) await fetch(base + '/Sessions/Logout', { method: 'POST', redirect: 'error', signal: AbortSignal.timeout(2500),
-      headers: { Authorization: 'MediaBrowser Client="NovaStream", Device="Local Import", DeviceId="' + device + '", Version="0.3.9", Token="' + token + '"' }
+      headers: { Authorization: 'MediaBrowser Client="NovaStream", Device="Local Import", DeviceId="' + device + '", Version="0.4.0", Token="' + token + '"' }
     }).then(response => response.body?.cancel()).catch(() => undefined);
   }
 }

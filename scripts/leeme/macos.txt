@@ -8,6 +8,8 @@ Requiere un Mac con Apple Silicon y macOS 13.5 o posterior. Los Mac con Intel pu
 3. Elige «Abrir en navegador» o «Abrir como app». Para esta última opción necesitas Chrome o Chromium.
 4. Crea tu cuenta de administrador cuando se abra la configuración inicial. Luego añade tus propias carpetas multimedia.
 
+Otros dispositivos de tu red (otro ordenador, el móvil o la tele) pueden conectarse a NovaStream. Las direcciones aparecen en Administración → General → Acceso desde la red local, donde también puedes desactivarlo. Si macOS pregunta si permites conexiones entrantes, acéptalo.
+
 La app incluye Node.js y el servidor. Si FFmpeg y FFprobe no están instalados, el primer arranque descarga una versión verificada desde el repositorio de Jellyfin. Necesita internet en ese caso. «Mostrar logs» permite comprobar el estado.
 
 Los datos, el perfil del navegador y los logs se guardan en ~/Library/Application Support/NovaStream. La carpeta que compartes empieza vacía de cuentas y bibliotecas.

@@ -1,5 +1,6 @@
-import { Archive, Download, HardDriveDownload, ScanSearch } from 'lucide-react';
-import { useState } from 'react';
+import { Archive, CalendarClock, Download, FolderOpen, HardDriveDownload, ScanSearch } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { FolderPicker } from './FolderPicker';
 import { Empty, Message, Skeleton } from '../../components/ui';
 import { api, errorText, useResource } from '../../lib/api';
 import { bytes } from '../../lib/format';
@@ -9,6 +10,50 @@ type RestorePreview = { createdAt: string; libraryCount: number; mediaCount: num
   users: { username: string; name: string; role: string; active: number }[] };
 type RestoreState = { pending: { file: string } | null; result: { ok: boolean; file?: string; recovery?: string } | null };
 const time = new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeStyle: 'short' });
+type Schedule = { auto: boolean; keep: number; folder: string; latest: string | null; lastError: string | null };
+
+function AutomaticBackups({ changed }: { changed: () => void }) {
+  const resource = useResource<Schedule>('/api/admin/backups/settings');
+  const [saved, setSaved] = useState<Schedule>();
+  const [folder, setFolder] = useState<string>();
+  const [picking, setPicking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ text: string; failed?: boolean }>();
+  const data = saved ?? resource.data;
+  if (!data) return resource.loading ? <Skeleton /> : <Message retry={resource.refresh}>{resource.error}</Message>;
+  const target = folder ?? data.folder;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const fields = new FormData(event.currentTarget);
+    setBusy(true);
+    setResult(undefined);
+    try {
+      setSaved(await api<Schedule>('/api/admin/backups/settings', { method: 'PATCH',
+        body: { auto: fields.has('auto'), keep: Number(fields.get('keep')), folder: target.trim() } }));
+      setResult({ text: 'Copias automáticas guardadas.' });
+      changed();
+    } catch (error) { setResult({ text: errorText(error), failed: true }); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="panel"><div className="panel-heading"><h2><CalendarClock size={19} /> Copias automáticas</h2></div>
+    <form className="form-stack" onSubmit={submit}>
+      <label className="checkbox"><input type="checkbox" name="auto" defaultChecked={data.auto} /> Crear una copia cada día</label>
+      <label>Copias que se conservan<input name="keep" type="number" min={1} max={60} required defaultValue={data.keep} />
+        <small>Al crear una copia nueva se borran las más antiguas. También cuenta las copias manuales.</small></label>
+      <label>Carpeta adicional (opcional)
+        <div className="button-row"><input value={target} onChange={event => setFolder(event.target.value)} placeholder="Por ejemplo, una carpeta de iCloud Drive o de un disco externo" />
+          <button type="button" className="button secondary" onClick={() => setPicking(true)}><FolderOpen size={16} /> Elegir</button></div>
+        <small>Guarda también cada copia fuera de este equipo o en otro disco. Déjala vacía para usar solo la carpeta de datos de NovaStream.</small></label>
+      {data.latest && <p>Última copia: {time.format(new Date(data.latest))}</p>}
+      {data.lastError && <Message>{data.lastError}</Message>}
+      <div className="button-row"><button className="button primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar copias automáticas'}</button>
+        {result && (result.failed ? <Message>{result.text}</Message> : <span className="success-text" role="status">{result.text}</span>)}</div>
+    </form>
+    {picking && <FolderPicker added={[]} initial={target} dismiss={() => setPicking(false)} select={path => { setFolder(path); setPicking(false); }} />}
+  </section>;
+}
 
 export function Backups() {
   const resource = useResource<Backup[]>('/api/admin/backups');
@@ -70,6 +115,7 @@ export function Backups() {
       {notice && <p className="success-text" role="status">{notice}</p>}
       {(error || resource.error) && <Message retry={resource.refresh}>{error || resource.error}</Message>}
     </section>
+    <AutomaticBackups changed={resource.refresh} />
     {preview && <section className="panel" aria-labelledby="restore-preview-heading">
       <h2 id="restore-preview-heading">Contenido verificado de la copia</h2>
       <p>{time.format(new Date(preview.data.createdAt))} · {preview.data.libraryCount} bibliotecas · {preview.data.mediaCount} fichas</p>

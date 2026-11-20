@@ -26,7 +26,8 @@ import { watchlistRoutes } from './modules/watchlist/routes.js';
 import { PlaybackSessions } from './modules/playback-progress/sessions.js';
 import { progressRoutes } from './modules/playback-progress/routes.js';
 import { settingsRoutes } from './modules/settings/routes.js';
-import { backupRoutes } from './modules/settings/backups.js';
+import { BackupService, backupRoutes } from './modules/settings/backups.js';
+import { NetworkAccess } from './modules/settings/network.js';
 import { jellyfinRoutes } from './modules/integrations/jellyfin.js';
 import { episodeReviewRoutes } from './modules/scanning/episode-review.js';
 import { metadataReviewRoutes } from './modules/settings/review.js';
@@ -40,7 +41,11 @@ export async function createApp(config: Config, options: { logger?: boolean; sta
   const playbackSessions = new PlaybackSessions();
   const previews = new PreviewCache(ctx);
   const maintenance = new MediaMaintenance(ctx, playbackSessions, transcodes, previews);
+  const network = new NetworkAccess(ctx);
+  const backups = new BackupService(ctx);
+  network.register(app);
   app.addHook('onClose', async () => {
+    backups.close();
     await Promise.allSettled([queue.close(), transcodes.close(), maintenance.close()]);
     await db.$disconnect();
   });
@@ -80,8 +85,8 @@ export async function createApp(config: Config, options: { logger?: boolean; sta
   watchlistRoutes(app, ctx);
   progressRoutes(app, ctx);
   playbackSessions.register(app, ctx);
-  settingsRoutes(app, ctx, transcodes, playbackSessions);
-  backupRoutes(app, ctx);
+  settingsRoutes(app, ctx, transcodes, playbackSessions, network);
+  backupRoutes(app, ctx, backups);
   metadataReviewRoutes(app, ctx);
   jellyfinRoutes(app, ctx);
   episodeReviewRoutes(app, ctx);
@@ -104,10 +109,12 @@ export async function createApp(config: Config, options: { logger?: boolean; sta
   try {
     await mkdir(config.DATA_DIR, { recursive: true });
     await db.$connect();
+    await network.load();
     await db.$queryRawUnsafe('PRAGMA journal_mode = WAL');
     await queue.start();
     await transcodes.start();
     await maintenance.start();
+    backups.start();
   } catch (error) {
     await app.close();
     throw error;

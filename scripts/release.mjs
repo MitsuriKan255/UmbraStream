@@ -11,6 +11,7 @@ import { createReadStream, createWriteStream } from 'node:fs';
 import { access, copyFile, cp, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
+import { networkInterfaces } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -261,6 +262,12 @@ async function smoke(runtime, label) {
         const page = await fetch('http://127.0.0.1:' + port + '/', { headers: { Accept: 'text/html' } }).then(r => r.text());
         if (!page.includes('id="root"')) throw new Error('La interfaz no se sirve en ' + label);
         console.log('  ✓ el servidor arranca (' + label + ')');
+        const lan = Object.values(networkInterfaces()).flat().find(item => item?.family === 'IPv4' && !item.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(item.address));
+        if (lan) {
+          const remote = await fetch('http://' + lan.address + ':' + port + '/api/health').then(r => r.status).catch(() => 0);
+          if (remote !== 200) throw new Error('El servidor no responde desde la red local (' + lan.address + '): ' + remote);
+          console.log('  ✓ responde desde la red local (' + lan.address + ')');
+        } else console.log('  · Sin red local: se omite la prueba de acceso por red');
         return;
       }
       await sleep(500);

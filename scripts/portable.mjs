@@ -180,7 +180,7 @@ async function portableRuntime() {
     await migrate(database);
     const [ffmpeg, ffprobe] = await mediaTools(state, config);
     Object.assign(process.env, {
-      HOST: '127.0.0.1', PORT: String(port), SECURE_COOKIES: 'false', PUBLIC_ORIGIN: '', SETUP_TOKEN: '', MEDIA_ROOTS: '',
+      HOST: '0.0.0.0', NOVASTREAM_NETWORK: 'managed', PORT: String(port), SECURE_COOKIES: 'false', PUBLIC_ORIGIN: '', SETUP_TOKEN: '', MEDIA_ROOTS: '',
       DATA_DIR: data, DATABASE_URL: 'file:' + database,
       SESSION_SECRET: await secret(state), FFMPEG_PATH: ffmpeg, FFPROBE_PATH: ffprobe,
       TMDB_TOKEN: '', FANART_PROJECT_KEY: '', FANART_PERSONAL_KEY: '', MUSICBRAINZ_CONTACT: '',

@@ -8,6 +8,8 @@ Funciona en equipos con procesador Intel o AMD.
 3. Usa «Abrir en navegador» o «Abrir como app». La ventana de app usa Microsoft Edge, Chrome o Chromium.
 4. Crea tu cuenta de administrador y añade tus propias carpetas multimedia.
 
+Otros dispositivos de tu red pueden conectarse a NovaStream. Las direcciones aparecen en Administración → General → Acceso desde la red local, donde también puedes desactivarlo. Si el Firewall de Windows pregunta por Node.js, permite el acceso en redes privadas.
+
 El ejecutable incluye .NET y la carpeta runtime incluye Node.js. Si FFmpeg y FFprobe no están instalados, el primer arranque descarga y verifica el paquete de FFmpeg 9.1. Ese paso requiere internet.
 
 En Administración → Reproducción puedes elegir Automática, Intel Quick Sync, AMD AMF o Solo software y lanzar una prueba a 2160p. Cada códec y resolución dependen de la GPU y del controlador. Actualiza el controlador de Intel o AMD si la prueba falla.

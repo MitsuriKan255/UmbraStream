@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, CircleAlert, Database, Download, Images, LibraryBig, ListOrdered, Server } from 'lucide-react';
+import { ArrowUpRight, Check, CircleAlert, Database, Download, Images, LibraryBig, ListOrdered, Server, Wifi } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { ImdbStatus, VideoPolicy, VideoSupport } from '../../../../../packages/shared';
@@ -12,6 +12,31 @@ interface Settings {
   video: VideoPolicy; videoSupport: VideoSupport; tvmazeEnabled: boolean; metadataPriority: 'local' | 'provider';
   artworkPriority: 'local' | 'provider'; imdbEnabled: boolean;
   ffmpeg: boolean; ffprobe: boolean; transcodeConcurrency: number; transcodeCacheGb: number;
+  network: { managed: boolean; enabled: boolean; addresses: string[] };
+}
+
+function NetworkAccess({ network, save }: { network: Settings['network']; save: (enabled: boolean) => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
+  async function toggle(enabled: boolean) {
+    setBusy(true);
+    setFailed('');
+    try { await save(enabled); }
+    catch (error) { setFailed(errorText(error)); }
+    finally { setBusy(false); }
+  }
+  return <section className="panel"><div className="panel-heading"><h2><Wifi size={19} /> Acceso desde la red local</h2></div>
+    {network.managed ? <div className="form-stack">
+      <label className="checkbox"><input type="checkbox" checked={network.enabled} disabled={busy} onChange={event => void toggle(event.target.checked)} />
+        Permitir que otros dispositivos de mi red se conecten a NovaStream</label>
+      <small>Incluye la red de casa y redes privadas como Tailscale. Las conexiones desde internet se rechazan siempre. La cuenta de administrador solo se crea desde este equipo.</small>
+      {network.enabled && (network.addresses.length
+        ? <div><p>Desde otro dispositivo, abre una de estas direcciones:</p><ul>{network.addresses.map(address => <li key={address}><code>{address}</code></li>)}</ul>
+          <small>Si el sistema pregunta si permites conexiones entrantes para NovaStream o Node.js, acéptalo para redes privadas.</small></div>
+        : <p>Este equipo no está conectado ahora mismo a ninguna red local.</p>)}
+      {failed && <Message>{failed}</Message>}
+    </div> : <p>En esta instalación la dirección de escucha se configura con <code>HOST</code> en el archivo <code>.env</code>. Usa <code>0.0.0.0</code> para aceptar conexiones de la red.</p>}
+  </section>;
 }
 
 function ImdbIndex() {
@@ -92,6 +117,9 @@ export function ServerSettings({ section }: { section: 'general' | 'playback' | 
         <div className="button-row"><button className="button primary" disabled={busy}>Guardar nombre del servidor</button>{feedback}</div>
       </form>
     </section>}
+    {section === 'general' && <NetworkAccess network={data.network} save={async lanAccess => {
+      setSaved(await api<Settings>('/api/admin/settings', { method: 'PATCH', body: { lanAccess } }));
+    }} />}
     {section === 'playback' && <Transcoding policy={data.video} support={data.videoSupport} save={async video => {
       const settings = await api<Settings>('/api/admin/settings', { method: 'PATCH', body: video });
       setSaved(settings);

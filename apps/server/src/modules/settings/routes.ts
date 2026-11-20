@@ -10,6 +10,7 @@ import { capabilities, codecs, engines, resolution, testHardware } from '../tran
 import type { PlaybackSessions } from '../playback-progress/sessions.js';
 import type { Transcodes } from '../transcode/hls.js';
 import { settings } from './values.js';
+import { lanAccessKey, type NetworkAccess } from './network.js';
 import { execute } from '../scanning/probe.js';
 import { imdbIndexName } from '../metadata/imdb.js';
 
@@ -23,7 +24,7 @@ async function directoryStatus(path: string) {
   } finally { clearTimeout(timer); }
 }
 
-export function settingsRoutes(app: FastifyInstance, ctx: Context, transcodes: Transcodes, playbackSessions: PlaybackSessions) {
+export function settingsRoutes(app: FastifyInstance, ctx: Context, transcodes: Transcodes, playbackSessions: PlaybackSessions, network: NetworkAccess) {
   const version = readFile(join(projectRoot, 'package.json'), 'utf8').then(text => String(JSON.parse(text).version ?? '')).catch(() => '');
   let probe: { result: Promise<boolean>; expiresAt: number } | undefined;
   let importing: Promise<void> | undefined;
@@ -71,7 +72,7 @@ export function settingsRoutes(app: FastifyInstance, ctx: Context, transcodes: T
       imdbEnabled: config.imdbEnabled, artworkPriority: config.artworkPriority,
       scanIntervalMinutes: config.scanIntervalMinutes, ffmpeg: videoSupport.ffmpeg, ffprobe,
       video: config.video, videoSupport, tvmazeEnabled: config.tvmazeEnabled, metadataPriority: config.metadataPriority,
-      transcodeConcurrency: ctx.config.TRANSCODE_CONCURRENCY, transcodeCacheGb: ctx.config.TRANSCODE_CACHE_GB };
+      transcodeConcurrency: ctx.config.TRANSCODE_CONCURRENCY, transcodeCacheGb: ctx.config.TRANSCODE_CACHE_GB, network: network.view() };
   };
   app.get('/api/admin/settings', async request => {
     admin(request);
@@ -88,12 +89,14 @@ export function settingsRoutes(app: FastifyInstance, ctx: Context, transcodes: T
       acceleration: engines.optional(), hardwareDecode: z.boolean().optional(), maxResolution: resolution.optional(),
       throttleSeconds: z.union([z.literal(0), z.number().int().min(60).max(240)]).optional(), softwareThreads: z.number().int().min(1).max(8).optional(), maxBitrate: z.number().min(1).max(80).optional(), adaptive: z.boolean().optional(), allowHevc: z.boolean().optional(),
       allowAv1: z.boolean().optional(), tvmazeEnabled: z.boolean().optional(), metadataPriority: z.enum(['local','provider']).optional(),
-      artworkPriority: z.enum(['local','provider']).optional()
+      artworkPriority: z.enum(['local','provider']).optional(), lanAccess: z.boolean().optional()
     }).strict().parse(request.body);
     await ctx.db.$transaction(Object.entries(changes).map(([key, item]) => ctx.db.setting.upsert({
       where: { key }, update: { value: String(item) }, create: { key, value: String(item) }
     })));
-    await audit(ctx, account.username, 'settings.update', 'Se actualizaron los ajustes del servidor.');
+    if (changes.lanAccess !== undefined) network.set(changes.lanAccess);
+    await audit(ctx, account.username, 'settings.update', changes.lanAccess === undefined ? 'Se actualizaron los ajustes del servidor.'
+      : changes.lanAccess ? 'Se permitió el acceso desde la red local.' : 'Se desactivó el acceso desde la red local.');
     return view();
   });
   app.post('/api/admin/transcode/test', { config: { rateLimit: { max: 6, timeWindow: '1 minute' } } }, async request => {

@@ -102,6 +102,9 @@ function authToken(response: Awaited<ReturnType<typeof req>>) { return response.
 it('indexa archivos reales, protege la reproducción y conserva progreso y metadatos al reescanear', async () => {
   expect((await req('GET','/api/libraries',undefined,'')).statusCode).toBe(401);
   expect((await req('GET','/api/setup')).json().required).toBe(true);
+  const fromLan = await app.inject({ method: 'POST', url: '/api/setup', remoteAddress: '192.168.1.40',
+    headers: { host: '192.168.1.20:4330' }, payload: { ...credentials, name: 'Intruso' } });
+  expect(fromLan.statusCode).toBe(403);
   const create = await req('POST','/api/setup',{ ...credentials, name: 'Administradora' });
   expect(create.statusCode).toBe(201);
   expect(create.headers['set-cookie']).toMatch(/HttpOnly/);
@@ -583,7 +586,7 @@ it('aísla las preferencias y protege los cambios de contraseña', async () => {
   const second = authToken(await req('POST', '/api/auth/login', { username, password: original }, ''));
   expect((await req('GET', '/api/admin/dashboard', undefined, first)).statusCode).toBe(403);
   expect((await req('GET', '/api/admin/storage/cache', undefined, first)).statusCode).toBe(403);
-  expect((await req('GET', '/api/admin/dashboard', undefined, admin)).json()).toMatchObject({ name: 'NovaStream', version: '0.3.9' });
+  expect((await req('GET', '/api/admin/dashboard', undefined, admin)).json()).toMatchObject({ name: 'NovaStream', version: '0.4.0' });
   expect((await req('PATCH', '/api/me/preferences', { theme: 'blue', density: 'compact', pageSize: 48 }, first)).statusCode).toBe(200);
   expect((await req('PATCH', '/api/me/preferences', { subtitleLanguage: 'ja', subtitleMode: 'preferred' }, first)).statusCode).toBe(200);
   expect((await req('GET', '/api/me/preferences', undefined, second)).json().options)
@@ -839,4 +842,23 @@ it('explora solo las raíces permitidas y aplica los ajustes de cada biblioteca'
   } finally {
     await req('DELETE','/api/libraries/' + library.id);
   }
+});
+
+it('conserva solo las copias más recientes y las replica en la carpeta elegida', async () => {
+  const external = join(temp, 'copias-externas');
+  await mkdir(external);
+  const defaults = (await req('GET', '/api/admin/backups/settings')).json();
+  expect(defaults).toMatchObject({ auto: true, keep: 7, folder: '' });
+  expect((await req('PATCH', '/api/admin/backups/settings', { folder: 'relativa' })).statusCode).toBe(400);
+  expect((await req('PATCH', '/api/admin/backups/settings', { folder: join(temp, 'no-existe') })).statusCode).toBe(400);
+  expect((await req('PATCH', '/api/admin/backups/settings', { keep: 1, folder: external })).json()).toMatchObject({ keep: 1, folder: external });
+  for (let index = 0; index < 2; index++) {
+    expect((await req('POST', '/api/admin/backups')).statusCode).toBe(201);
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+  const listed = (await req('GET', '/api/admin/backups')).json<{ name: string }[]>();
+  expect(listed).toHaveLength(1);
+  const { readdir } = await import('node:fs/promises');
+  expect((await readdir(external)).sort()).toEqual(listed.map(item => item.name).sort());
+  await req('PATCH', '/api/admin/backups/settings', { keep: 7, folder: '' });
 });

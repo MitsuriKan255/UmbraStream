@@ -1,5 +1,13 @@
 # Cambios de NovaStream
 
+## 0.4.0
+
+- **Mac con Intel: la 0.3.9 es su última versión.** Desde la 0.4.0, la edición de macOS solo funciona en Mac con Apple Silicon. Si usas un Mac con Intel, no pulses «Actualizar y reiniciar»: NovaStream recupera la 0.3.9 automáticamente, pero descargará la versión nueva para nada. Windows 11 sigue funcionando en equipos con Intel o AMD.
+- **Acceso desde la red local**, activado por defecto. Otros dispositivos de tu red o de Tailscale pueden conectarse. Las direcciones y el interruptor están en **Administración → General**. Las conexiones desde internet se rechazan siempre y la cuenta de administrador solo se crea desde el propio equipo.
+- **Copias de seguridad automáticas**: una copia diaria, se conservan las 7 últimas y puedes guardarlas también en otra carpeta, como iCloud Drive o un disco externo. Se configura en **Administración → Copias de seguridad**.
+- Actualizado el servidor de archivos web para corregir dos fallos de seguridad.
+- La edición de macOS pesa unos 60 MB menos.
+
 ## 0.3.9
 
 - **Buscar actualizaciones** consulta las releases públicas de NovaStream-Downloads en macOS y Windows. Desde la 0.3.8 o anteriores, instala esta versión una vez a mano.
