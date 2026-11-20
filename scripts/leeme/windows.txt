@@ -1,6 +1,8 @@
 NovaStream {{version}} para Windows 11 x64
 =====================================
 
+Funciona en equipos con procesador Intel o AMD.
+
 1. Extrae la carpeta completa. Mantén runtime al lado de NovaStream.exe.
 2. Abre NovaStream.exe y busca su icono junto al reloj, también en el menú de iconos ocultos.
 3. Usa «Abrir en navegador» o «Abrir como app». La ventana de app usa Microsoft Edge, Chrome o Chromium.

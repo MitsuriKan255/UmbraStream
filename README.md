@@ -12,8 +12,8 @@ Descarga el ZIP de tu plataforma desde las [releases de NovaStream-Downloads](ht
 
 | Plataforma | Requisitos | Inicio |
 | --- | --- | --- |
-| macOS | 13.5 o posterior, Apple Silicon o Intel | Abre `NovaStream.app` y busca su icono en la barra de menús. |
-| Windows | Windows 11 x64 | Abre `NovaStream.exe` y busca su icono junto al reloj. Mantén `runtime` al lado del ejecutable. |
+| macOS | 13.5 o posterior, Apple Silicon | Abre `NovaStream.app` y busca su icono en la barra de menús. |
+| Windows | Windows 11 x64, Intel o AMD | Abre `NovaStream.exe` y busca su icono junto al reloj. Mantén `runtime` al lado del ejecutable. |
 
 1. Extrae el ZIP completo.
 2. Desde el icono, elige **Abrir en navegador** o **Abrir como app**. El modo app utiliza Chrome o Chromium en macOS y Edge, Chrome o Chromium en Windows.
@@ -39,7 +39,9 @@ Las distribuciones incluyen el entorno del servidor y escuchan en `http://127.0.
 
 Puedes comprobar el rendimiento desde **Administración → Reproducción** y **Diagnóstico de vídeo**. La disponibilidad de H.264, HEVC y AV1 hasta 2160p depende de los códecs que admitan el equipo, sus controladores y el navegador. El modo automático puede recurrir a la CPU.
 
-**Estado de pruebas.** El arranque limpio se verificó en macOS con Apple Silicon e Intel mediante Rosetta. La compilación de Windows es preliminar y queda pendiente su validación en equipos físicos.
+**Mac con Intel.** La 0.3.9 es la última versión para Mac con Intel. Las versiones posteriores solo incluyen Apple Silicon y, si un Mac con Intel intenta actualizar, NovaStream recupera la 0.3.9.
+
+**Estado de pruebas.** El arranque limpio se verifica en macOS con Apple Silicon. La compilación de Windows es preliminar y queda pendiente su validación en equipos físicos.
 
 ## Actualizar y conservar los datos
 

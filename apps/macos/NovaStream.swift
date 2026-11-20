@@ -5,11 +5,41 @@ struct NovaStreamLauncher {
     @MainActor
     static func main() {
         let app = NSApplication.shared
+        if let reason = unsupportedMac() {
+            // An Intel Mac updating from 0.3.9 sees the failure and restores 0.3.9 by itself.
+            if let startup = UpdateStartup() {
+                startup.report("failed")
+                exit(1)
+            }
+            app.setActivationPolicy(.regular)
+            NSApp.activate(ignoringOtherApps: true)
+            let alert = NSAlert()
+            alert.alertStyle = .warning
+            alert.messageText = "Esta versión de NovaStream necesita un Mac con Apple Silicon"
+            alert.informativeText = reason
+            alert.runModal()
+            exit(1)
+        }
         app.setActivationPolicy(.accessory)
         let delegate = LauncherDelegate()
         app.delegate = delegate
         app.run()
         withExtendedLifetime(delegate) {}
+    }
+
+    /// The downloadable editions only ship Node.js for Apple Silicon.
+    static func unsupportedMac() -> String? {
+        guard Bundle.main.object(forInfoDictionaryKey: "NovaPortable") as? Bool == true else { return nil }
+        #if arch(x86_64)
+        var translated: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        if sysctlbyname("sysctl.proc_translated", &translated, &size, nil, 0) == 0, translated == 1 {
+            return "NovaStream se ha abierto con Rosetta. Desmarca «Abrir con Rosetta» en Obtener información de NovaStream.app y vuelve a abrirla."
+        }
+        return "Los Mac con Intel pueden seguir usando NovaStream 0.3.9, la última versión compatible. Descárgala desde las releases de NovaStream-Downloads."
+        #else
+        return nil
+        #endif
     }
 }
 

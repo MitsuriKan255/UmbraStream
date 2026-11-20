@@ -27,16 +27,11 @@ async function assemble(platform, destination, dependencies) {
   await rm(to('node_modules/.prisma/client'), { recursive: true, force: true });
   await copy(from('node_modules/.prisma/client'), to('node_modules/.prisma/client'));
   if (platform === 'mac') {
-    for (const suffix of ['sharp-darwin-x64', 'sharp-libvips-darwin-x64']) {
-      await copy(join(stage, 'deps-mac-x64', 'node_modules', '@img', suffix), to('node_modules/@img/' + suffix));
-    }
-    await copy(join(downloads, 'libquery_engine.dylib.node'), to('node_modules/.prisma/client/libquery_engine-darwin.dylib.node'));
-    for (const arch of ['arm64', 'x64']) {
-      const distribution = join(downloads, 'node-' + nodeVersion + '-darwin-' + arch);
-      await copy(join(distribution, 'bin', 'node'), to('bin/node-' + arch));
-      await chmod(to('bin/node-' + arch), 0o755);
-      await copy(join(distribution, 'LICENSE'), to('licenses/Node.js.txt'));
-    }
+    // Desde la 0.4 la edición de macOS solo incluye Apple Silicon. Los Mac con Intel se quedan en la 0.3.9.
+    const distribution = join(downloads, 'node-' + nodeVersion + '-darwin-arm64');
+    await copy(join(distribution, 'bin', 'node'), to('bin/node-arm64'));
+    await chmod(to('bin/node-arm64'), 0o755);
+    await copy(join(distribution, 'LICENSE'), to('licenses/Node.js.txt'));
   } else {
     await copy(join(downloads, 'query_engine.dll.node'), to('node_modules/.prisma/client/query_engine-windows.dll.node'));
     await rm(to('node_modules/.prisma/client/libquery_engine-darwin-arm64.dylib.node'), { force: true });

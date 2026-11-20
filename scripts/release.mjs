@@ -5,10 +5,10 @@
 //   npm run release                    Compila, empaqueta y verifica los ZIP en ../NovaInstaller (no publica nada).
 //   npm run release -- --publish       Además sube el código al repo privado y crea la release en NovaStream-Downloads.
 //
-// Opciones: --skip-tests, --prerelease.
+// Opciones: --skip-tests, --prerelease, --check (compila y verifica sin tocar NovaInstaller ni publicar).
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
-import { access, copyFile, cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { access, copyFile, cp, mkdir, mkdtemp, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
@@ -138,7 +138,7 @@ async function prepareDownloads(target) {
   const store = join(cache, 'downloads');
   const sums = Object.fromEntries((await fetchText('https://nodejs.org/dist/' + nodeVersion + '/SHASUMS256.txt'))
     .trim().split('\n').map(line => line.trim().split(/\s+/).reverse()));
-  for (const name of ['darwin-arm64.tar.gz', 'darwin-x64.tar.gz', 'win-x64.zip']) {
+  for (const name of ['darwin-arm64.tar.gz', 'win-x64.zip']) {
     const file = 'node-' + nodeVersion + '-' + name;
     if (!sums[file]) throw new Error('Node.js no publica ' + file);
     const archive = await fetchVerified('https://nodejs.org/dist/' + nodeVersion + '/' + file, join(store, file), sums[file]);
@@ -147,7 +147,7 @@ async function prepareDownloads(target) {
   }
 
   const engines = JSON.parse(await readFile(join(root, 'node_modules/@prisma/engines-version/package.json'), 'utf8')).prisma.enginesVersion;
-  for (const [platform, file] of [['darwin', 'libquery_engine.dylib.node'], ['windows', 'query_engine.dll.node']]) {
+  for (const [platform, file] of [['windows', 'query_engine.dll.node']]) {
     const base = 'https://binaries.prisma.sh/all_commits/' + engines + '/' + platform + '/' + file;
     const zipped = (await fetchText(base + '.gz.sha256')).trim().split(/\s+/)[0];
     const plain = (await fetchText(base + '.sha256')).trim().split(/\s+/)[0];
@@ -185,7 +185,7 @@ async function buildAll(version, stage) {
 
   step('Instalando las dependencias del servidor para cada plataforma');
   await exec(process.execPath, ['scripts/portable-deps.mjs', stage]);
-  for (const [folder, os, cpu] of [['deps-mac-arm64', 'darwin', 'arm64'], ['deps-mac-x64', 'darwin', 'x64'], ['deps-win-x64', 'win32', 'x64']]) {
+  for (const [folder, os, cpu] of [['deps-mac-arm64', 'darwin', 'arm64'], ['deps-win-x64', 'win32', 'x64']]) {
     await exec('npm', ['install', '--omit=dev', '--ignore-scripts', '--no-audit', '--no-fund', '--os=' + os, '--cpu=' + cpu,
       '--cache', join(root, '.npm-cache'), '--prefix', join(stage, folder)]);
   }
@@ -244,11 +244,10 @@ async function freePort() {
   });
 }
 
-async function smoke(runtime, label, prefix = []) {
+async function smoke(runtime, label) {
   const state = await mkdtemp(join(cache, 'smoke-'));
   const port = await freePort();
-  const node = join(runtime, 'bin', prefix.length ? 'node-x64' : 'node-arm64');
-  const child = spawn(prefix.length ? '/usr/bin/arch' : node, [...prefix, ...(prefix.length ? [node] : []), join(runtime, 'scripts', 'portable.mjs')], {
+  const child = spawn(join(runtime, 'bin', 'node-arm64'), [join(runtime, 'scripts', 'portable.mjs')], {
     cwd: runtime, stdio: ['ignore', 'ignore', 'pipe'],
     env: { PATH: process.env.PATH, HOME: process.env.HOME, NOVASTREAM_STATE: state, NOVASTREAM_TRAY_PORT: String(port) }
   });
@@ -271,6 +270,22 @@ async function smoke(runtime, label, prefix = []) {
     child.kill('SIGTERM');
     await sleep(500);
     await rm(state, { recursive: true, force: true });
+  }
+}
+
+// Un Mac con Intel que actualiza desde la 0.3.9 debe indicar que el arranque falló para que se recupere la 0.3.9.
+async function intelRefusesUpdate(launcher) {
+  const folder = await mkdtemp(join(cache, 'intel-'));
+  const status = join(folder, 'launch.json');
+  try {
+    const child = spawn('/usr/bin/arch', ['-x86_64', launcher, '--nova-update-status', status], { stdio: 'ignore' });
+    const code = await Promise.race([new Promise(ok => child.once('exit', ok)), sleep(20000).then(() => 'timeout')]);
+    if (code === 'timeout') { child.kill('SIGKILL'); throw new Error('En Intel, la app no se cerró al rechazar la actualización'); }
+    const result = JSON.parse(await readFile(status, 'utf8'));
+    if (result.state !== 'failed') throw new Error('En Intel, la app indicó «' + result.state + '» en lugar de «failed»');
+    console.log('  ✓ en un Mac Intel la actualización se rechaza y se recupera la 0.3.9');
+  } finally {
+    await rm(folder, { recursive: true, force: true });
   }
 }
 
@@ -300,11 +315,15 @@ async function verify(version, zips) {
           if (actual !== value) throw new Error(edition.asset + ': ' + key + ' es ' + actual + ', se esperaba ' + value);
         }
         runtime = join(app, 'Contents', 'Resources', 'runtime');
+        if (await exists(join(runtime, 'bin', 'node-x64'))) throw new Error(edition.asset + ' aún incluye Node.js para Intel');
+        const launcher = join(app, 'Contents', 'MacOS', 'NovaStream');
+        const slices = (await exec('/usr/bin/lipo', ['-archs', launcher], { capture: true })).trim().split(/\s+/);
+        if (!slices.includes('arm64') || !slices.includes('x86_64')) throw new Error(edition.asset + ': el lanzador debe ser universal para avisar a los Mac Intel');
         if (edition.key === 'mac') {
           await smoke(runtime, 'Apple Silicon');
           const rosetta = await exec('/usr/bin/arch', ['-x86_64', '/usr/bin/true']).then(() => true, () => false);
-          if (rosetta) await smoke(runtime, 'Intel con Rosetta', ['-x86_64']);
-          else console.log('  · Rosetta no está instalado: se omite la prueba Intel');
+          if (rosetta) await intelRefusesUpdate(launcher);
+          else console.log('  · Rosetta no está instalado: se omite la prueba del aviso para Intel');
         }
       }
       const inner = JSON.parse(await readFile(join(runtime, 'package.json'), 'utf8')).version;
@@ -351,9 +370,9 @@ async function publish(version, notes, output, zips) {
 
   step('Creando la release ' + tag + ' en ' + downloadsRepo);
   const body = '## Novedades\n\n' + notes + '\n\n## Archivos\n\n' +
-    '- **macOS-universal.zip** · Apple Silicon e Intel.\n' +
+    '- **macOS-universal.zip** · Mac con Apple Silicon. Los Mac con Intel se quedan en la 0.3.9.\n' +
     '- **macOS-project-universal.zip** · Instalaciones que arrancan un proyecto local con `.env`.\n' +
-    '- **Windows-x64.zip** · Compilación preliminar de Windows 11.\n' +
+    '- **Windows-x64.zip** · Windows 11 con procesador Intel o AMD. Compilación preliminar.\n' +
     '- **SHA256SUMS.txt** · Sumas de verificación de los ZIP.\n';
   const notesFile = join(output, 'notas.md');
   await writeFile(notesFile, body);
@@ -380,15 +399,22 @@ try {
     const version = await currentVersion();
     const notes = await checkVersion(version);
     const stage = join(cache, version);
-    const output = join(installer, 'Releases', 'v' + version);
+    const checking = flag('--check');
+    if (checking && flag('--publish')) throw new Error('--check y --publish no se pueden combinar.');
+    const output = checking ? join(cache, 'check-v' + version) : join(installer, 'Releases', 'v' + version);
     await rm(stage, { recursive: true, force: true });
     await mkdir(stage, { recursive: true });
     await buildAll(version, stage);
     const zips = await packageAll(version, stage, output);
     await verify(version, zips);
-    await updateInstaller(zips);
-    if (flag('--publish')) await publish(version, notes, output, zips);
-    else console.log('\nListo. Los ZIP están en ' + output + '\nPara publicarlos: npm run release -- --publish');
+    if (checking) {
+      for (const { zip } of zips) console.log('  ' + zip.split('/').at(-1) + ' · ' + Math.round((await stat(zip)).size / 1048576) + ' MB');
+      console.log('\nComprobación terminada. No se ha modificado NovaInstaller.');
+    } else {
+      await updateInstaller(zips);
+      if (flag('--publish')) await publish(version, notes, output, zips);
+      else console.log('\nListo. Los ZIP están en ' + output + '\nPara publicarlos: npm run release -- --publish');
+    }
     for (const entry of await readdir(cache)) if (entry !== 'downloads') await rm(join(cache, entry), { recursive: true, force: true });
   }
 } catch (error) {

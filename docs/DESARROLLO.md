@@ -107,7 +107,7 @@ Para recuperar una copia, detén NovaStream y descomprime el archivo en una carp
 
 ## Distribuciones limpias
 
-La edición de macOS usa una app universal de barra de menús y la de Windows 11 x64 un ejecutable autocontenido con bandeja del sistema. Ambas incluyen Node.js y las dependencias del servidor. El primer uso crea una biblioteca y una cuenta desde cero en el perfil personal del sistema. FFmpeg y FFprobe se buscan en las rutas habituales o se descargan con una suma verificada.
+La edición de macOS usa una app de barra de menús para Apple Silicon y la de Windows 11 x64 (Intel o AMD) un ejecutable autocontenido con bandeja del sistema. Desde la 0.4 el runtime de macOS solo incluye Apple Silicon. El lanzador sigue siendo universal para que un Mac con Intel muestre un aviso o, si actualiza desde la 0.3.9, indique un arranque fallido y se recupere la 0.3.9. Los ZIP conservan el nombre «universal» para que el actualizador de la 0.3.9 encuentre las versiones nuevas. Ambas incluyen Node.js y las dependencias del servidor. El primer uso crea una biblioteca y una cuenta desde cero en el perfil personal del sistema. FFmpeg y FFprobe se buscan en las rutas habituales o se descargan con una suma verificada.
 
 En Windows, el modo automático intenta Intel Quick Sync y AMD AMF según el códec. Si la conversión mediante hardware no arranca, se usa la CPU. Se puede elegir un motor en **Administración → Reproducción** y ejecutar una prueba real a 2160p con los controladores del equipo.
 
@@ -131,14 +131,14 @@ Compila, pasa las pruebas, descarga y verifica Node.js, los motores de Prisma y 
 npm run release -- --publish
 ```
 
-Repite lo anterior. Si el árbol de git está limpio, sube `main` y la etiqueta `v<versión>` al repositorio privado, crea la release en NovaStream-Downloads con las novedades del CHANGELOG y comprueba que el actualizador la encuentra. Añade `--prerelease` para marcarla como preliminar o `--skip-tests` para saltar las pruebas.
+Repite lo anterior. Si el árbol de git está limpio, sube `main` y la etiqueta `v<versión>` al repositorio privado, crea la release en NovaStream-Downloads con las novedades del CHANGELOG y comprueba que el actualizador la encuentra. Añade `--prerelease` para marcarla como preliminar o `--skip-tests` para saltar las pruebas. Con `--check` se compila y verifica todo en `.cache/release` sin tocar NovaInstaller ni publicar.
 
 ### Preparar una distribución a mano
 
 Son los mismos pasos que sigue `npm run release`.
 
 1. Compila el proyecto con `npm run build`. Para el icono de Windows, ejecuta `node scripts/windows-icon.mjs` y publica `apps/windows/NovaStream.csproj` para `win-x64` en modo autocontenido.
-2. Ejecuta `node scripts/portable-deps.mjs /ruta/temporal` para preparar los manifiestos del servidor en `deps-mac-arm64`, `deps-mac-x64` y `deps-win-x64`. Instala las dependencias fijadas en cada directorio mediante `npm install --omit=dev --ignore-scripts --os=… --cpu=…`.
+2. Ejecuta `node scripts/portable-deps.mjs /ruta/temporal` para preparar los manifiestos del servidor en `deps-mac-arm64` y `deps-win-x64`. Instala las dependencias fijadas en cada directorio mediante `npm install --omit=dev --ignore-scripts --os=… --cpu=…`.
 3. Coloca en su subdirectorio `download` los paquetes oficiales extraídos de Node.js v26.13.1, el SDK de .NET y los motores de Prisma correspondientes a `node_modules/.prisma/client`. Verifica los archivos descargados con las sumas de sus respectivos proveedores.
 4. Ejecuta `node scripts/assemble-portable.mjs /ruta/temporal`. Copia la carpeta `windows/runtime` junto al ejecutable. Para firmar y compilar la app de macOS, ejecuta `NOVA_MAC_RUNTIME_DIR=/ruta/temporal/mac-runtime NOVA_MAC_APP_OUTPUT=/destino/NovaStream.app npm run build:mac`.
 
