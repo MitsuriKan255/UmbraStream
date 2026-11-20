@@ -20,6 +20,10 @@ Descarga el ZIP de tu plataforma desde las [releases de NovaStream-Downloads](ht
 3. Crea tu cuenta de administrador en el asistente inicial.
 4. En **Administración → Bibliotecas**, explora las carpetas del servidor o pega sus rutas. Ajusta el escaneo y los proveedores de cada biblioteca. Puedes seguir el proceso desde **Tareas**.
 
+### NovaStream Media Player
+
+Para ver tu biblioteca desde otro Mac sin navegador, instala **NovaStream Media Player** (`Media-Player-macOS.zip`, Apple Silicon e Intel). Escribe la dirección del servidor, inicia sesión con tu usuario y contraseña, y la app recordará los dos. En el Mac del servidor, **Abrir como app** abre el Player si está instalado.
+
 Las distribuciones incluyen el entorno del servidor y escuchan en `http://127.0.0.1:4330` por defecto. Si el equipo carece de FFmpeg y FFprobe, el primer inicio descarga una versión verificada. En caso de incidencia, abre **Mostrar logs** desde el icono.
 
 ## Qué incluye

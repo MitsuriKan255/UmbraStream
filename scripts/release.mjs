@@ -33,8 +33,9 @@ const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const placeholder = '- (describe los cambios)';
 
 const editions = [
-  { key: 'mac', asset: 'macOS-universal', folder: 'MacOS', leeme: 'macos.txt', bundleId: 'local.novastream.portable' },
-  { key: 'project', asset: 'macOS-project-universal', folder: null, leeme: 'macos-project.txt', bundleId: 'local.novastream.menubar' },
+  { key: 'mac', asset: 'macOS-universal', folder: 'MacOS', leeme: 'macos.txt', bundleId: 'local.novastream.portable', app: 'NovaStream.app' },
+  { key: 'project', asset: 'macOS-project-universal', folder: null, leeme: 'macos-project.txt', bundleId: 'local.novastream.menubar', app: 'NovaStream.app' },
+  { key: 'player', asset: 'Media-Player-macOS', folder: 'Media Player', leeme: 'player.txt', bundleId: 'local.novastream.player', app: 'NovaStream Media Player.app' },
   { key: 'windows', asset: 'Windows-x64', folder: 'Windows', leeme: 'windows.txt' }
 ];
 
@@ -206,6 +207,9 @@ async function buildAll(version, stage) {
   await mkdir(join(stage, 'project'), { recursive: true });
   await exec('sh', ['scripts/build-macos.sh'], { env: { NOVA_MAC_RUNTIME_DIR: join(stage, 'mac-runtime'), NOVA_MAC_APP_OUTPUT: join(stage, 'mac', 'NovaStream.app') } });
   await exec('sh', ['scripts/build-macos.sh'], { env: { NOVA_MAC_RUNTIME_DIR: join(stage, 'mac-runtime'), NOVA_MAC_APP_OUTPUT: join(stage, 'project', 'NovaStream.app'), NOVA_MAC_PROJECT_BUILD: '1' } });
+
+  step('Compilando NovaStream Media Player');
+  await exec('sh', ['scripts/build-player.sh'], { env: { NOVA_PLAYER_OUTPUT: join(stage, 'player', 'NovaStream Media Player.app') } });
 }
 
 async function packageAll(version, stage, output) {
@@ -221,7 +225,7 @@ async function packageAll(version, stage, output) {
       await cp(join(stage, 'windows', 'NovaStream.exe'), join(folder, 'NovaStream.exe'));
       await cp(join(stage, 'windows', 'runtime'), join(folder, 'runtime'), { recursive: true });
     } else {
-      await exec('/usr/bin/ditto', [join(stage, edition.key, 'NovaStream.app'), join(folder, 'NovaStream.app')]);
+      await exec('/usr/bin/ditto', [join(stage, edition.key, edition.app), join(folder, edition.app)]);
     }
     await copyFile(join(root, 'LICENSE'), join(folder, 'LICENSE'));
     const leeme = (await readFile(join(root, 'scripts', 'leeme', edition.leeme), 'utf8')).replaceAll('{{version}}', version);
@@ -315,11 +319,20 @@ async function verify(version, zips) {
         await access(join(out, 'runtime', 'node_modules', '@img', 'sharp-win32-x64'));
         runtime = join(out, 'runtime');
       } else {
-        const app = join(out, 'NovaStream.app');
+        const app = join(out, edition.app);
         await exec('/usr/bin/codesign', ['--verify', '--deep', '--strict', app]);
         for (const [key, value] of [['CFBundleIdentifier', edition.bundleId], ['CFBundleShortVersionString', version]]) {
           const actual = (await exec('/usr/libexec/PlistBuddy', ['-c', 'Print :' + key, join(app, 'Contents', 'Info.plist')], { capture: true })).trim();
           if (actual !== value) throw new Error(edition.asset + ': ' + key + ' es ' + actual + ', se esperaba ' + value);
+        }
+        if (edition.key === 'player') {
+          const slices = (await exec('/usr/bin/lipo', ['-archs', join(app, 'Contents', 'MacOS', 'NovaStreamPlayer')], { capture: true })).trim().split(/\s+/);
+          if (!slices.includes('arm64') || !slices.includes('x86_64')) throw new Error(edition.asset + ': debe funcionar en Apple Silicon e Intel');
+          await access(join(app, 'Contents', 'Resources', 'connect.html'));
+          const schemes = await exec('/usr/libexec/PlistBuddy', ['-c', 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0', join(app, 'Contents', 'Info.plist')], { capture: true });
+          if (schemes.trim() !== 'novastream-player') throw new Error(edition.asset + ': falta el enlace novastream-player://');
+          console.log('  ✓ ' + zip.split('/').at(-1));
+          continue;
         }
         runtime = join(app, 'Contents', 'Resources', 'runtime');
         if (await exists(join(runtime, 'bin', 'node-x64'))) throw new Error(edition.asset + ' aún incluye Node.js para Intel');
@@ -380,6 +393,7 @@ async function publish(version, notes, output, zips) {
     '- **macOS-universal.zip** · Mac con Apple Silicon. Los Mac con Intel se quedan en la 0.3.9.\n' +
     '- **macOS-project-universal.zip** · Instalaciones que arrancan un proyecto local con `.env`.\n' +
     '- **Windows-x64.zip** · Windows 11 con procesador Intel o AMD. Compilación preliminar.\n' +
+    '- **Media-Player-macOS.zip** · NovaStream Media Player, la app para ver tu servidor desde otro Mac (Apple Silicon e Intel).\n' +
     '- **SHA256SUMS.txt** · Sumas de verificación de los ZIP.\n';
   const notesFile = join(output, 'notas.md');
   await writeFile(notesFile, body);
@@ -392,7 +406,11 @@ async function publish(version, notes, output, zips) {
     const result = selectUpdate(releases, '0.0.1', type);
     if (result.state !== 'available' || result.version !== version) throw new Error('El actualizador no ve ' + version + ' para ' + type + ': ' + result.state);
   }
-  console.log('  ✓ macOS, macOS-project y Windows encuentran la ' + version);
+  const published = releases.find(item => item.tag_name === tag)?.assets ?? [];
+  if (!published.some(asset => asset.name === 'NovaStream-' + version + '-Media-Player-macOS.zip' && /^sha256:[a-f0-9]{64}$/.test(asset.digest ?? ''))) {
+    throw new Error('La release no tiene el paquete verificable de NovaStream Media Player.');
+  }
+  console.log('  ✓ macOS, macOS-project, Windows y Media Player encuentran la ' + version);
   console.log('\nPublicado: https://github.com/' + downloadsRepo + '/releases/tag/' + tag);
 }
 

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>es</string>
+  <key>CFBundleDisplayName</key><string>NovaStream Media Player</string>
+  <key>CFBundleExecutable</key><string>NovaStreamPlayer</string>
+  <key>CFBundleIdentifier</key><string>local.novastream.player</string>
+  <key>CFBundleIconFile</key><string>NovaStream.icns</string>
+  <key>CFBundleName</key><string>NovaStream Media Player</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleURLTypes</key>
+  <array><dict>
+    <key>CFBundleURLName</key><string>NovaStream Media Player</string>
+    <key>CFBundleURLSchemes</key><array><string>novastream-player</string></array>
+  </dict></array>
+  <key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>NSAppTransportSecurity</key>
+  <dict><key>NSAllowsArbitraryLoads</key><true/></dict>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSLocalNetworkUsageDescription</key><string>NovaStream Media Player se conecta a tu servidor de NovaStream en la red local.</string>
+  <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+</dict>
+</plist>

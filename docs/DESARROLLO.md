@@ -133,6 +133,10 @@ npm run release -- --publish
 
 Repite lo anterior. Si el árbol de git está limpio, sube `main` y la etiqueta `v<versión>` al repositorio privado, crea la release en NovaStream-Downloads con las novedades del CHANGELOG y comprueba que el actualizador la encuentra. Añade `--prerelease` para marcarla como preliminar o `--skip-tests` para saltar las pruebas. Con `--check` se compila y verifica todo en `.cache/release` sin tocar NovaInstaller ni publicar.
 
+### NovaStream Media Player
+
+`apps/player` es la app cliente de macOS: una ventana con WebKit que se conecta a un servidor de NovaStream, con pantalla de conexión propia (`connect.html`), menús nativos, descargas, pantalla completa y actualizaciones desde NovaStream-Downloads (`NovaStream-<versión>-Media-Player-macOS.zip`). Se compila como binario universal con `sh scripts/build-player.sh`, que acepta `NOVA_PLAYER_OUTPUT`. Registra el enlace `novastream-player://connect?server=<url>`, que la app del servidor usa en «Abrir como app» cuando el Player está instalado.
+
 ### Preparar una distribución a mano
 
 Son los mismos pasos que sigue `npm run release`.

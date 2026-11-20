@@ -1,0 +1,517 @@
+import AppKit
+import CryptoKit
+import UserNotifications
+import WebKit
+
+@main
+struct NovaStreamPlayer {
+    @MainActor
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = PlayerDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.regular)
+        app.run()
+        withExtendedLifetime(delegate) {}
+    }
+}
+
+enum Problem: LocalizedError {
+    case message(String)
+    var errorDescription: String? { if case .message(let text) = self { return text }; return nil }
+}
+
+// MARK: - Servidor
+
+enum ServerAddress {
+    static let key = "NovaServer"
+    static var saved: URL? {
+        get { UserDefaults.standard.string(forKey: key).flatMap(URL.init(string:)) }
+        set { UserDefaults.standard.set(newValue?.absoluteString, forKey: key) }
+    }
+
+    /// Acepta «192.168.1.20», «192.168.1.20:4330» o una URL completa. Sin puerto prueba los de NovaStream.
+    static func candidates(for text: String) -> [URL] {
+        var value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if value.isEmpty { return [] }
+        if !value.contains("://") { value = "http://" + value }
+        guard var parts = URLComponents(string: value), let host = parts.host, !host.isEmpty,
+              ["http", "https"].contains(parts.scheme?.lowercased() ?? "") else { return [] }
+        parts.path = "/"
+        parts.query = nil
+        parts.fragment = nil
+        if parts.port != nil { return parts.url.map { [$0] } ?? [] }
+        let ports: [Int?] = parts.scheme?.lowercased() == "https" ? [nil, 4330, 4328] : [4330, 4328, nil]
+        return ports.compactMap { port in
+            var copy = parts
+            copy.port = port
+            return copy.url
+        }
+    }
+
+    static func check(_ text: String) async throws -> URL {
+        let options = candidates(for: text)
+        if options.isEmpty { throw Problem.message("Escribe una dirección válida, por ejemplo 192.168.1.20:4330.") }
+        var lastStatus: Int?
+        for base in options {
+            var request = URLRequest(url: base.appendingPathComponent("api/health"), timeoutInterval: 4)
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+            do {
+                let (data, response) = try await URLSession.shared.data(for: request)
+                let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+                if status == 200, let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   body["service"] as? String == "novastream" {
+                    return base
+                }
+                lastStatus = status
+            } catch { continue }
+        }
+        if lastStatus == 403 {
+            throw Problem.message("El servidor rechazó la conexión. Activa «Acceso desde la red local» en Administración → General.")
+        }
+        if lastStatus != nil { throw Problem.message("En esa dirección responde algo que no es un servidor de NovaStream.") }
+        throw Problem.message("No se pudo conectar. Comprueba la dirección y que el servidor esté encendido y en la misma red.")
+    }
+}
+
+// MARK: - Aplicación
+
+@MainActor
+final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate,
+                            WKScriptMessageHandler, WKDownloadDelegate, UNUserNotificationCenterDelegate {
+    private var window: NSWindow!
+    private var webView: WKWebView!
+    private var popups: [NSWindow] = []
+    private var server: URL?
+    private var pendingServer: URL?
+    private let updater = PlayerUpdater()
+    private var updateItem: NSMenuItem?
+    private var updateTimer: Timer?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = makeMenu()
+        let configuration = WKWebViewConfiguration()
+        configuration.websiteDataStore = .default()
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        configuration.preferences.isElementFullscreenEnabled = true
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
+        configuration.userContentController.add(self, name: "connect")
+        configuration.applicationNameForUserAgent = "NovaStreamMediaPlayer/" + PlayerUpdater.currentVersion
+
+        webView = WKWebView(frame: .zero, configuration: configuration)
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.allowsMagnification = true
+        webView.setValue(false, forKey: "drawsBackground")
+
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800),
+                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                          backing: .buffered, defer: false)
+        window.title = "NovaStream"
+        window.titlebarAppearsTransparent = true
+        window.backgroundColor = .black
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.collectionBehavior = [.fullScreenPrimary]
+        window.minSize = NSSize(width: 720, height: 480)
+        window.contentView = webView
+        window.delegate = self
+        window.center()
+        window.setFrameAutosaveName("NovaStreamPlayer")
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+
+        if let requested = pendingServer ?? Self.serverArgument() { open(requested) }
+        else if let saved = ServerAddress.saved { open(saved) }
+        else { showConnect() }
+        scheduleUpdateChecks()
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    /// novastream-player://connect?server=http://127.0.0.1:4330/ lo usa la app del servidor para abrir el reproductor.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.scheme == "novastream-player" {
+            guard let value = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "server" })?.value,
+                  let target = ServerAddress.candidates(for: value).first else { continue }
+            if webView == nil { pendingServer = target } else { open(target) }
+        }
+    }
+
+    private static func serverArgument() -> URL? {
+        let arguments = CommandLine.arguments
+        guard let index = arguments.firstIndex(of: "--server"), index + 1 < arguments.count else { return nil }
+        return ServerAddress.candidates(for: arguments[index + 1]).first
+    }
+
+    private func open(_ base: URL) {
+        server = base
+        ServerAddress.saved = base
+        window.title = "NovaStream · " + (base.host ?? "")
+        webView.load(URLRequest(url: base))
+    }
+
+    private func showConnect(error: String? = nil) {
+        server = nil
+        window.title = "NovaStream Media Player"
+        guard let page = Bundle.main.url(forResource: "connect", withExtension: "html") else { return }
+        let address = ServerAddress.saved.map { [$0.host, $0.port.map(String.init)].compactMap { $0 }.joined(separator: ":") } ?? ""
+        pendingConnectMessage = (address, error)
+        webView.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+    }
+
+    private var pendingConnectMessage: (String, String?)?
+
+    // Recibe la dirección escrita en la pantalla de conexión.
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "connect", let text = message.body as? String, webView.url?.isFileURL == true else { return }
+        Task {
+            do { open(try await ServerAddress.check(text)) }
+            catch { _ = try? await webView.evaluateJavaScript("novaFailed(" + Self.jsString(error.localizedDescription) + ")") }
+        }
+    }
+
+    private static func jsString(_ value: String) -> String {
+        let data = try? JSONSerialization.data(withJSONObject: [value])
+        return String(data: data ?? Data("[\"\"]".utf8), encoding: .utf8).map { String($0.dropFirst().dropLast()) } ?? "\"\""
+    }
+
+    // MARK: Navegación
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard webView.url?.isFileURL == true, let (address, error) = pendingConnectMessage else { return }
+        pendingConnectMessage = nil
+        webView.evaluateJavaScript("novaPrepare(" + Self.jsString(address) + ", " + Self.jsString(error ?? "") + ")")
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        guard server != nil, (error as NSError).code != NSURLErrorCancelled else { return }
+        showConnect(error: "No se pudo abrir el servidor. Comprueba que esté encendido y en la misma red.")
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let url = action.request.url else { return .cancel }
+        if action.shouldPerformDownload { return .download }
+        if url.isFileURL || url.scheme == "about" || url.scheme == "blob" || sameServer(url) { return .allow }
+        if ["http", "https", "mailto"].contains(url.scheme ?? "") { NSWorkspace.shared.open(url) }
+        return .cancel
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+        response.canShowMIMEType ? .allow : .download
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
+
+    private func sameServer(_ url: URL) -> Bool {
+        guard let server else { return false }
+        return url.scheme == server.scheme && url.host == server.host && (url.port ?? 80) == (server.port ?? 80)
+    }
+
+    // Enlaces que piden ventana nueva («Abrir imagen»): si son del servidor se abren aquí con la misma sesión.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        guard let url = action.request.url else { return nil }
+        guard sameServer(url) else { NSWorkspace.shared.open(url); return nil }
+        let popup = WKWebView(frame: .zero, configuration: configuration)
+        popup.navigationDelegate = self
+        popup.uiDelegate = self
+        let panel = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 700),
+                             styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        panel.isReleasedWhenClosed = false
+        panel.title = "NovaStream"
+        panel.appearance = NSAppearance(named: .darkAqua)
+        panel.contentView = popup
+        panel.center()
+        panel.makeKeyAndOrderFront(nil)
+        popups.append(panel)
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: panel, queue: .main) { [weak self] note in
+            MainActor.assumeIsolated { self?.popups.removeAll { $0 === note.object as? NSWindow } }
+        }
+        return popup
+    }
+
+    func webViewDidClose(_ webView: WKWebView) { webView.window?.close() }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.runModal()
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
+        let alert = NSAlert()
+        alert.messageText = message
+        alert.addButton(withTitle: "Aceptar")
+        alert.addButton(withTitle: "Cancelar")
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    // MARK: Descargas (copias de seguridad)
+
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {
+        let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+        var target = folder.appendingPathComponent(suggestedFilename)
+        let base = target.deletingPathExtension().lastPathComponent
+        var index = 2
+        while FileManager.default.fileExists(atPath: target.path) {
+            target = folder.appendingPathComponent(base + " " + String(index)).appendingPathExtension(target.pathExtension)
+            index += 1
+        }
+        return target
+    }
+
+    func downloadDidFinish(_ download: WKDownload) {
+        if let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first {
+            NSWorkspace.shared.activateFileViewerSelecting([folder])
+        }
+    }
+
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        show(Problem.message("No se pudo descargar el archivo: " + error.localizedDescription))
+    }
+
+    // MARK: Menú
+
+    private func makeMenu() -> NSMenu {
+        let main = NSMenu()
+        func submenu(_ title: String, _ items: [NSMenuItem]) {
+            let holder = NSMenuItem()
+            let menu = NSMenu(title: title)
+            items.forEach(menu.addItem)
+            holder.submenu = menu
+            main.addItem(holder)
+        }
+        func item(_ title: String, _ action: Selector?, _ key: String = "", _ modifiers: NSEvent.ModifierFlags = [.command], target: AnyObject? = nil) -> NSMenuItem {
+            let entry = NSMenuItem(title: title, action: action, keyEquivalent: key)
+            entry.keyEquivalentModifierMask = modifiers
+            entry.target = target
+            return entry
+        }
+        let update = item("Buscar actualizaciones…", #selector(checkForUpdates), target: self)
+        updateItem = update
+        submenu("NovaStream Media Player", [
+            item("Acerca de NovaStream Media Player", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+            update, .separator(),
+            item("Ocultar NovaStream Media Player", #selector(NSApplication.hide(_:)), "h"),
+            item("Ocultar otros", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
+            .separator(),
+            item("Salir de NovaStream Media Player", #selector(NSApplication.terminate(_:)), "q")
+        ])
+        submenu("Edición", [
+            item("Deshacer", Selector(("undo:")), "z"), item("Rehacer", Selector(("redo:")), "z", [.command, .shift]), .separator(),
+            item("Cortar", #selector(NSText.cut(_:)), "x"), item("Copiar", #selector(NSText.copy(_:)), "c"),
+            item("Pegar", #selector(NSText.paste(_:)), "v"), item("Seleccionar todo", #selector(NSText.selectAll(_:)), "a")
+        ])
+        submenu("Visualización", [
+            item("Recargar", #selector(reload), "r", target: self),
+            item("Atrás", #selector(goBack), "[", target: self), item("Adelante", #selector(goForward), "]", target: self),
+            .separator(),
+            item("Tamaño real", #selector(zoomReset), "0", target: self),
+            item("Ampliar", #selector(zoomIn), "+", target: self), item("Reducir", #selector(zoomOut), "-", target: self),
+            .separator(),
+            item("Pantalla completa", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])
+        ])
+        submenu("Servidor", [item("Cambiar de servidor…", #selector(changeServer), "k", [.command, .shift], target: self)])
+        submenu("Ventana", [
+            item("Minimizar", #selector(NSWindow.performMiniaturize(_:)), "m"),
+            item("Zoom", #selector(NSWindow.performZoom(_:)))
+        ])
+        return main
+    }
+
+    @objc private func reload() {
+        if webView.url?.isFileURL == true { showConnect() } else { webView.reload() }
+    }
+    @objc private func goBack() { webView.goBack() }
+    @objc private func goForward() { webView.goForward() }
+    @objc private func zoomReset() { webView.magnification = 1 }
+    @objc private func zoomIn() { webView.magnification = min(webView.magnification + 0.1, 2) }
+    @objc private func zoomOut() { webView.magnification = max(webView.magnification - 0.1, 0.6) }
+    @objc private func changeServer() { showConnect() }
+
+    private func show(_ error: Error) {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "NovaStream Media Player"
+        alert.informativeText = error.localizedDescription
+        alert.runModal()
+    }
+
+    // MARK: Actualizaciones
+
+    // Comprueba en silencio poco después de abrir y luego cada día. Solo avisa una vez por versión.
+    private func scheduleUpdateChecks() {
+        UNUserNotificationCenter.current().delegate = self
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                await self?.checkInBackground()
+                self?.updateTimer = Timer.scheduledTimer(withTimeInterval: 24 * 60 * 60, repeats: true) { [weak self] _ in
+                    Task { @MainActor in await self?.checkInBackground() }
+                }
+            }
+        }
+    }
+
+    private func checkInBackground() async {
+        guard let release = try? await updater.latest() else { return }
+        updateItem?.title = "Instalar NovaStream Media Player " + release.version + "…"
+        let defaults = UserDefaults.standard
+        guard defaults.string(forKey: "NovaNotifiedVersion") != release.version else { return }
+        defaults.set(release.version, forKey: "NovaNotifiedVersion")
+        let center = UNUserNotificationCenter.current()
+        guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
+        let content = UNMutableNotificationContent()
+        content.title = "NovaStream Media Player " + release.version + " disponible"
+        content.body = "Pulsa para ver las novedades e instalarla."
+        try? await center.add(UNNotificationRequest(identifier: "update-" + release.version, content: content, trigger: nil))
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        Task { @MainActor in self.checkForUpdates() }
+        completionHandler()
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+
+    @objc private func checkForUpdates() {
+        Task {
+            do {
+                guard let release = try await updater.latest() else {
+                    let alert = NSAlert()
+                    alert.messageText = "Ya tienes la última versión"
+                    alert.informativeText = "NovaStream Media Player " + PlayerUpdater.currentVersion
+                    alert.runModal()
+                    return
+                }
+                let alert = NSAlert()
+                alert.messageText = "NovaStream Media Player " + release.version + " disponible"
+                alert.informativeText = "Versión instalada " + PlayerUpdater.currentVersion
+                if !release.notes.isEmpty {
+                    let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 390, height: 150))
+                    let text = NSTextView(frame: scroll.contentView.bounds)
+                    text.string = release.notes
+                    text.isEditable = false
+                    text.autoresizingMask = [.width]
+                    scroll.documentView = text
+                    scroll.hasVerticalScroller = true
+                    alert.accessoryView = scroll
+                }
+                alert.addButton(withTitle: "Actualizar y reiniciar")
+                alert.addButton(withTitle: "Ahora no")
+                guard alert.runModal() == .alertFirstButtonReturn else { return }
+                updateItem?.title = "Descargando y verificando…"
+                updateItem?.isEnabled = false
+                try await updater.install(release)
+                NSApp.terminate(nil)
+            } catch {
+                updateItem?.title = "Buscar actualizaciones…"
+                updateItem?.isEnabled = true
+                show(error)
+            }
+        }
+    }
+}
+
+// MARK: - Actualizador
+
+struct PlayerRelease {
+    let version: String
+    let url: URL
+    let digest: String
+    let size: Int
+    let notes: String
+}
+
+final class PlayerUpdater: Sendable {
+    static let repository = "MitsuriKan255/NovaStream-Downloads"
+    static var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0" }
+
+    private static func parts(_ version: String) -> [Int]? {
+        let numbers = version.split(separator: ".").compactMap { Int($0) }
+        return numbers.count == 3 ? numbers : nil
+    }
+
+    private static func newer(_ left: String, than right: String) -> Bool {
+        guard let a = parts(left), let b = parts(right) else { return false }
+        return a.lexicographicallyPrecedes(b) == false && a != b
+    }
+
+    /// La versión más reciente que publica el paquete del reproductor, si es más nueva que la instalada.
+    func latest() async throws -> PlayerRelease? {
+        var request = URLRequest(url: URL(string: "https://api.github.com/repos/" + Self.repository + "/releases?per_page=100")!, timeoutInterval: 15)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("NovaStream-Player-Updater", forHTTPHeaderField: "User-Agent")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let releases = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
+            throw Problem.message("No se pudieron consultar las publicaciones de NovaStream.")
+        }
+        var best: PlayerRelease?
+        for release in releases where release["draft"] as? Bool == false {
+            guard let tag = release["tag_name"] as? String, tag.hasPrefix("v") else { continue }
+            let version = String(tag.dropFirst())
+            guard Self.parts(version) != nil, Self.newer(version, than: Self.currentVersion),
+                  best.map({ Self.newer(version, than: $0.version) }) ?? true else { continue }
+            let name = "NovaStream-" + version + "-Media-Player-macOS.zip"
+            let expected = "https://github.com/" + Self.repository + "/releases/download/" + tag + "/" + name
+            guard let asset = (release["assets"] as? [[String: Any]])?.first(where: { $0["name"] as? String == name && $0["state"] as? String == "uploaded" }),
+                  asset["browser_download_url"] as? String == expected, let url = URL(string: expected),
+                  let digest = asset["digest"] as? String, digest.range(of: "^sha256:[a-f0-9]{64}$", options: .regularExpression) != nil,
+                  let size = asset["size"] as? Int, size > 0, size < 1_073_741_824 else { continue }
+            best = PlayerRelease(version: version, url: url, digest: String(digest.dropFirst(7)), size: size,
+                                 notes: String((release["body"] as? String ?? "").prefix(3500)))
+        }
+        return best
+    }
+
+    /// Descarga, verifica la suma SHA-256 y la firma, sustituye la app y la vuelve a abrir.
+    func install(_ release: PlayerRelease) async throws {
+        let target = Bundle.main.bundleURL
+        let fm = FileManager.default
+        guard fm.isWritableFile(atPath: target.deletingLastPathComponent().path) else {
+            throw Problem.message("No se puede actualizar en esta carpeta. Mueve NovaStream Media Player a Aplicaciones.")
+        }
+        let work = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: target, create: true)
+        defer { try? fm.removeItem(at: work) }
+        let (download, response) = try await URLSession.shared.download(from: release.url)
+        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Problem.message("No se pudo descargar la actualización.") }
+        let archive = work.appendingPathComponent("update.zip")
+        try fm.moveItem(at: download, to: archive)
+        let data = try Data(contentsOf: archive, options: .mappedIfSafe)
+        let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        guard data.count == release.size, hash == release.digest else {
+            throw Problem.message("La descarga no coincide con la verificación SHA-256 de GitHub.")
+        }
+        let extracted = work.appendingPathComponent("extracted")
+        try run("/usr/bin/ditto", ["-x", "-k", archive.path, extracted.path])
+        let app = extracted.appendingPathComponent(target.lastPathComponent)
+        try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", app.path])
+        guard let info = Bundle(url: app)?.infoDictionary, info["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier,
+              info["CFBundleShortVersionString"] as? String == release.version else {
+            throw Problem.message("El paquete descargado corresponde a otra aplicación o versión.")
+        }
+        _ = try fm.replaceItemAt(target, withItemAt: app)
+        let relaunch = Process()
+        relaunch.executableURL = URL(fileURLWithPath: "/bin/sh")
+        relaunch.arguments = ["-c", "sleep 1; /usr/bin/open \"$0\"", target.path]
+        try relaunch.run()
+    }
+
+    private func run(_ tool: String, _ arguments: [String]) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: tool)
+        process.arguments = arguments
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else { throw Problem.message("El paquete de la actualización no es válido.") }
+    }
+}
