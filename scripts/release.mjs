@@ -338,7 +338,7 @@ async function updateInstaller(zips) {
 async function publish(version, notes, output, zips) {
   const tag = 'v' + version;
   step('Comprobando git');
-  const status = await exec('git', ['status', '--porcelain'], { capture: true });
+  const status = await exec('git', ['status', '--porcelain', '--untracked-files=no'], { capture: true });
   if (status.trim()) throw new Error('Hay cambios sin confirmar. Haz commit antes de publicar:\n' + status);
   const existing = await exec('gh', ['release', 'list', '-R', downloadsRepo, '--json', 'tagName', '--jq', '.[].tagName'], { capture: true });
   if (existing.split('\n').includes(tag)) throw new Error('La release ' + tag + ' ya existe en ' + downloadsRepo + '.');
