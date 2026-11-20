@@ -1,5 +1,7 @@
 # NovaStream
 
+![Fotograma de la intro de NovaStream](docs/images/novastream-intro.png)
+
 NovaStream es un **servidor multimedia personal autoalojado** para películas, series, música y fotos. Organiza tus carpetas en bibliotecas, guarda el progreso de cada cuenta y permite reproducir desde el navegador o desde una ventana de aplicación.
 
 [Descargas y notas de versión](https://github.com/MitsuriKan255/NovaStream/releases) · [Guía técnica](docs/DESARROLLO.md) · [Cambios por versión](CHANGELOG.md)
