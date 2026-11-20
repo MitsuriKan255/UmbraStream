@@ -1,5 +1,15 @@
 # Cambios de NovaStream
 
+## 0.5.1
+
+- **NovaStream Player (Mac):** descargar una copia de seguridad o abrir una imagen ya no devuelve a la pantalla de conexión.
+- Al abrir por primera vez una biblioteca grande, todas las carátulas aparecen; antes algunas se quedaban con el icono genérico hasta recargar.
+- **Acceso desde la red local** muestra solo la dirección de tu red de casa (y Tailscale), con su etiqueta, sin las de las VPN.
+- Al crear una biblioteca sin nombre se usa el de su tipo, por ejemplo «Series».
+- Las copias automáticas empiezan cuando ya existe el administrador. En Copias de seguridad, el botón «Elegir» queda junto al campo de la carpeta.
+- El instalador de Windows es más robusto al comprobar si NovaStream está abierto.
+- NovaStream Server para Mac se compila solo para Apple Silicon.
+
 ## 0.5.0
 
 - **Instaladores.** Ahora se descarga un instalador por sistema: `NovaStream-0.5.0-macOS.pkg` para Mac y `NovaStream-0.5.0-Windows-Setup.exe` para Windows. Cada uno instala dos apps: **NovaStream Server** y **NovaStream Player**. En Mac se instalan en Aplicaciones. En Windows se instalan en tu usuario, sin permisos de administrador, con accesos en el menú Inicio y desinstalación desde Configuración.

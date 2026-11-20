@@ -9,7 +9,7 @@
     <ApplicationIcon>../windows/NovaStream.ico</ApplicationIcon>
     <AssemblyName>NovaStream Player</AssemblyName>
     <RootNamespace>NovaStreamPlayer</RootNamespace>
-    <Version>0.5.0</Version>
+    <Version>0.5.1</Version>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
