@@ -583,7 +583,7 @@ it('aísla las preferencias y protege los cambios de contraseña', async () => {
   const second = authToken(await req('POST', '/api/auth/login', { username, password: original }, ''));
   expect((await req('GET', '/api/admin/dashboard', undefined, first)).statusCode).toBe(403);
   expect((await req('GET', '/api/admin/storage/cache', undefined, first)).statusCode).toBe(403);
-  expect((await req('GET', '/api/admin/dashboard', undefined, admin)).json()).toMatchObject({ name: 'NovaStream', version: '0.3.7' });
+  expect((await req('GET', '/api/admin/dashboard', undefined, admin)).json()).toMatchObject({ name: 'NovaStream', version: '0.3.8' });
   expect((await req('PATCH', '/api/me/preferences', { theme: 'blue', density: 'compact', pageSize: 48 }, first)).statusCode).toBe(200);
   expect((await req('PATCH', '/api/me/preferences', { subtitleLanguage: 'ja', subtitleMode: 'preferred' }, first)).statusCode).toBe(200);
   expect((await req('GET', '/api/me/preferences', undefined, second)).json().options)

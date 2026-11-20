@@ -33,7 +33,22 @@ test('instala, escanea, reproduce, reanuda y administra cuentas', async ({ page,
   if (real) await page.screenshot({ path: 'data/verify/inicio-vacio.png' });
   await page.getByRole('link', { name: 'Crear biblioteca', exact: true }).click();
   await page.getByLabel('Nombre de la biblioteca').fill('Mi videoteca');
-  await page.getByLabel('Tipo de biblioteca').selectOption('show');
+  const types = page.getByRole('group', { name: 'Tipo de biblioteca' });
+  await expect(types.getByRole('radio')).toHaveCount(4);
+  await expect(types.getByRole('radio', { name: 'Películas' })).toBeChecked();
+  await types.getByText('Series', { exact: true }).click();
+  const seriesType = types.getByRole('radio', { name: 'Series' });
+  const musicType = types.getByRole('radio', { name: 'Música' });
+  await expect(seriesType).toBeChecked();
+  await seriesType.press('ArrowRight');
+  await expect(musicType).toBeChecked();
+  await musicType.press('ArrowLeft');
+  await expect(seriesType).toBeChecked();
+  await expect(page.getByRole('textbox', { name: 'Nombre de la biblioteca' })).toHaveCSS('border-top-style', 'solid');
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 393, height: 852 });
+  await expect(types.locator('.library-kind-options')).toHaveCSS('grid-template-columns', /^\d+(\.\d+)?px \d+(\.\d+)?px$/);
+  await page.setViewportSize(desktop);
   await page.getByRole('button', { name: 'Explorar carpetas' }).click();
   const picker = page.getByRole('dialog', { name: 'Elegir carpeta' });
   await expect(picker).toBeVisible();
@@ -221,7 +236,7 @@ test('instala, escanea, reproduce, reanuda y administra cuentas', async ({ page,
   await page.getByRole('link', { name: 'Administración', exact: true }).click();
   const administration = page.getByRole('navigation', { name: 'Administración', exact: true });
   await expect(page.getByRole('heading', { name: 'Panel del servidor', exact: true })).toBeVisible();
-  await expect(page.getByText('Versión 0.3.7', { exact: true })).toBeVisible();
+  await expect(page.getByText('Versión 0.3.8', { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Procesamiento de vídeo' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Contenido indexado' }).getByText(real ? '12' : '2', { exact: true })).toBeVisible();
   if (real) {

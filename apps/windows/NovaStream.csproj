@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <ApplicationIcon>NovaStream.ico</ApplicationIcon>
     <AssemblyName>NovaStream</AssemblyName>
-    <Version>0.3.7</Version>
+    <Version>0.3.8</Version>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>

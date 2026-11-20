@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Database, FolderOpen, Images, Scan, SlidersHorizontal } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Database, FolderOpen, FolderSearch, Images, Scan, SlidersHorizontal } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { defaultLibraryOptions, episodeImageSources, episodeSources, imageSources, metadataSources,
   type Library, type LibraryKind, type LibraryOptions } from '../../../../../packages/shared';
@@ -116,17 +116,27 @@ export function LibraryForm({ item, save, cancel, busy }: { item?: Library; save
     <fieldset className="library-editor-fields" disabled={busy}>
       <legend className="visually-hidden">{sections.find(tab => tab.id === section)?.title}</legend>
       {section === 'general' && <>
-        <div className="form-columns">
-          <label>Tipo de biblioteca<select name="kind" value={kind} onChange={event => setKind(event.target.value as LibraryKind)}>
-            {Object.entries(libraryLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
-          </select></label>
-          <label>Nombre de la biblioteca<input name="name" maxLength={100} required placeholder={libraryLabels[kind]} value={name}
-            onChange={event => setName(event.target.value)} /></label>
-        </div>
+        <fieldset className="library-kind-group">
+          <legend>Tipo de biblioteca</legend>
+          <div className="library-kind-options">
+            {(Object.entries(libraryLabels) as [LibraryKind, string][]).map(([value, label]) =>
+              <label className="library-kind-card" key={value}>
+                <input className="visually-hidden" type="radio" name="kind" value={value} checked={kind === value} onChange={() => setKind(value)} />
+                <span className="library-kind-icon" aria-hidden="true"><LibraryIcon kind={value} size={21} /></span>
+                <strong>{label}</strong>
+                <span className="library-kind-check" aria-hidden="true"><Check size={13} strokeWidth={2.7} /></span>
+              </label>)}
+          </div>
+        </fieldset>
+        <label className="library-editor-field">Nombre de la biblioteca
+          <input name="name" maxLength={100} required placeholder={libraryLabels[kind]} value={name}
+            onChange={event => setName(event.target.value)} />
+        </label>
         {item && kind !== item.kind && <div className="notice">Cambiar el tipo vuelve a crear el catálogo de esta biblioteca.</div>}
         <section className="library-path-box">
-          <div className="library-path-toolbar"><label htmlFor="library-paths">Carpetas del servidor</label>
-            <button type="button" className="button secondary compact" onClick={() => setSearch(true)}><FolderOpen size={17} /> Explorar carpetas</button>
+          <div className="library-path-toolbar">
+            <div><span className="library-path-icon"><FolderOpen size={19} /></span><label htmlFor="library-paths">Carpetas del servidor</label></div>
+            <button type="button" className="button secondary compact" onClick={() => setSearch(true)}><FolderSearch size={17} /> Explorar carpetas</button>
           </div>
           <textarea id="library-paths" name="roots" rows={Math.max(3, Math.min(paths.length, 6))} value={pathText}
             onChange={event => setPathText(event.target.value)} placeholder="/ruta/absoluta/a/tu/biblioteca" />

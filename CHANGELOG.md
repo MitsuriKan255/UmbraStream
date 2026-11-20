@@ -1,5 +1,10 @@
 # Cambios de NovaStream
 
+## 0.3.8
+
+- Selector de tipo de biblioteca con tarjetas visibles y selección mediante teclado.
+- Mejora la jerarquía del formulario y el contraste de campos, rutas y controles avanzados. Ajusta el explorador de carpetas y sitúa las acciones encima de la navegación móvil.
+
 ## 0.3.7
 
 - Nuevo editor de bibliotecas con secciones de carpetas, escaneo, metadatos e imágenes. Explora las carpetas y unidades del servidor o pega las rutas directamente.
