@@ -9,7 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
-const repository = 'MitsuriKan255/NovaStream';
+const repository = 'MitsuriKan255/NovaStream-Downloads';
 const releases = 'https://github.com/' + repository + '/releases';
 const api = 'https://api.github.com/repos/' + repository + '/releases';
 const platform = {
@@ -57,7 +57,7 @@ async function check(current, type) {
     headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'NovaStream-Updater' },
     signal: AbortSignal.timeout(15000)
   });
-  if (response.status === 404) return { state: 'private' };
+  if (response.status === 404) return { state: 'feed-unavailable' };
   if (response.status === 403 || response.status === 429) throw new Error('GitHub limitó las consultas. Inténtalo más tarde.');
   if (!response.ok) throw new Error('GitHub respondió con HTTP ' + response.status + '.');
   return selectUpdate(await response.json(), current, type);

@@ -160,13 +160,13 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
                         String(ProcessInfo.processInfo.processIdentifier)])
                     progress.close()
                     NSApp.terminate(nil)
-                case "private":
-                    alert.messageText = "GitHub requiere acceso al repositorio"
-                    alert.informativeText = "Cuando las publicaciones sean públicas, podrás actualizarlas desde aquí."
+                case "feed-unavailable":
+                    alert.messageText = "No se pudieron consultar las publicaciones"
+                    alert.informativeText = "Puedes consultar las descargas de NovaStream en GitHub."
                     alert.addButton(withTitle: "Abrir publicaciones")
                     alert.addButton(withTitle: "Cerrar")
                     if alert.runModal() == .alertFirstButtonReturn,
-                       let address = URL(string: "https://github.com/MitsuriKan255/NovaStream/releases") {
+                       let address = URL(string: "https://github.com/MitsuriKan255/NovaStream-Downloads/releases") {
                         NSWorkspace.shared.open(address)
                     }
                 default:

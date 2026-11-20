@@ -12,7 +12,7 @@ const nodeVersion = 'v26.13.1';
 async function copy(from, to) {
   await mkdir(dirname(to), { recursive: true });
   await cp(from, to, { recursive: true, force: true,
-    filter: name => !['.bin', '.DS_Store', '.package-lock.json'].includes(basename(name)) });
+    filter: name => !name.endsWith('.map') && !['.bin', '.DS_Store', '.package-lock.json'].includes(basename(name)) });
 }
 async function assemble(platform, destination, dependencies) {
   const from = name => join(source, name);

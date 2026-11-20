@@ -236,7 +236,7 @@ test('instala, escanea, reproduce, reanuda y administra cuentas', async ({ page,
   await page.getByRole('link', { name: 'Administración', exact: true }).click();
   const administration = page.getByRole('navigation', { name: 'Administración', exact: true });
   await expect(page.getByRole('heading', { name: 'Panel del servidor', exact: true })).toBeVisible();
-  await expect(page.getByText('Versión 0.3.8', { exact: true })).toBeVisible();
+  await expect(page.getByText('Versión 0.3.9', { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Procesamiento de vídeo' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Contenido indexado' }).getByText(real ? '12' : '2', { exact: true })).toBeVisible();
   if (real) {

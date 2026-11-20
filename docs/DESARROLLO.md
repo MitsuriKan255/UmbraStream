@@ -111,16 +111,40 @@ La edición de macOS usa una app universal de barra de menús y la de Windows 11
 
 En Windows, el modo automático intenta Intel Quick Sync y AMD AMF según el códec. Si la conversión mediante hardware no arranca, se usa la CPU. Se puede elegir un motor en **Administración → Reproducción** y ejecutar una prueba real a 2160p con los controladores del equipo.
 
-### Preparar una distribución
+### Publicar una versión
+
+`scripts/release.mjs` hace todo el proceso en macOS. Necesita Xcode Command Line Tools y `gh` con sesión iniciada. El SDK de .NET se descarga y verifica en `.cache/release` solo para compilar el `.exe`.
+
+```sh
+npm run release -- bump 0.4.0
+```
+
+Cambia la versión en `package.json`, `package-lock.json`, el proyecto de Windows, el cliente de Jellyfin y las pruebas, y añade el apartado `## 0.4.0` a `CHANGELOG.md`. Escribe ahí las novedades y haz commit.
+
+```sh
+npm run release
+```
+
+Compila, pasa las pruebas, descarga y verifica Node.js, los motores de Prisma y el SDK de .NET, y genera los tres ZIP y `SHA256SUMS.txt` en `../NovaInstaller/Releases/v<versión>`. Comprueba la firma, el identificador y la versión de cada paquete, que no contengan `.map` y que el servidor de macOS arranque. También actualiza `../NovaInstaller/MacOS` y `../NovaInstaller/Windows`. No publica nada.
+
+```sh
+npm run release -- --publish
+```
+
+Repite lo anterior. Si el árbol de git está limpio, sube `main` y la etiqueta `v<versión>` al repositorio privado, crea la release en NovaStream-Downloads con las novedades del CHANGELOG y comprueba que el actualizador la encuentra. Añade `--prerelease` para marcarla como preliminar o `--skip-tests` para saltar las pruebas.
+
+### Preparar una distribución a mano
+
+Son los mismos pasos que sigue `npm run release`.
 
 1. Compila el proyecto con `npm run build`. Para el icono de Windows, ejecuta `node scripts/windows-icon.mjs` y publica `apps/windows/NovaStream.csproj` para `win-x64` en modo autocontenido.
-2. Ejecuta `node scripts/portable-deps.mjs /ruta/temporal` para preparar los manifiestos del servidor en `deps-mac-arm64`, `deps-mac-x64` y `deps-win-x64`. Instala las dependencias fijadas en cada directorio mediante `npm ci --omit=dev --ignore-scripts --os=… --cpu=…`.
+2. Ejecuta `node scripts/portable-deps.mjs /ruta/temporal` para preparar los manifiestos del servidor en `deps-mac-arm64`, `deps-mac-x64` y `deps-win-x64`. Instala las dependencias fijadas en cada directorio mediante `npm install --omit=dev --ignore-scripts --os=… --cpu=…`.
 3. Coloca en su subdirectorio `download` los paquetes oficiales extraídos de Node.js v26.13.1, el SDK de .NET y los motores de Prisma correspondientes a `node_modules/.prisma/client`. Verifica los archivos descargados con las sumas de sus respectivos proveedores.
 4. Ejecuta `node scripts/assemble-portable.mjs /ruta/temporal`. Copia la carpeta `windows/runtime` junto al ejecutable. Para firmar y compilar la app de macOS, ejecuta `NOVA_MAC_RUNTIME_DIR=/ruta/temporal/mac-runtime NOVA_MAC_APP_OUTPUT=/destino/NovaStream.app npm run build:mac`.
 
-### Publicar una actualización
+### Publicar una actualización a mano
 
-Incrementa la versión y añade las novedades al inicio de `CHANGELOG.md`. Tras verificar las compilaciones, sube el código al repositorio privado y crea una etiqueta y una publicación nuevas para esa versión. Adjunta los ZIP, sus sumas SHA-256 y las notas de cambios. El actualizador descubre archivos terminados en `macOS-universal.zip`, `macOS-project-universal.zip` y `Windows-x64.zip` cuyo nombre empieza por `NovaStream-` y la versión de la etiqueta. Genera el paquete de macOS para proyectos locales con el mismo runtime y `NOVA_MAC_PROJECT_BUILD=1`. Mantén las etiquetas y publicaciones anteriores disponibles.
+Incrementa la versión y añade las novedades al inicio de `CHANGELOG.md`. Tras verificar las compilaciones, sube el código al repositorio privado y crea una etiqueta y una publicación nuevas en NovaStream-Downloads. Adjunta los ZIP, sus sumas SHA-256 y las notas de cambios. El actualizador descubre archivos terminados en `macOS-universal.zip`, `macOS-project-universal.zip` y `Windows-x64.zip` cuyo nombre empieza por `NovaStream-` y la versión de la etiqueta. Genera el paquete de macOS para proyectos locales con el mismo runtime y `NOVA_MAC_PROJECT_BUILD=1`. Mantén las etiquetas y publicaciones anteriores disponibles.
 
 ## Desarrollo y pruebas
 

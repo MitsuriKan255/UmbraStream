@@ -1,5 +1,10 @@
 # Cambios de NovaStream
 
+## 0.3.9
+
+- **Buscar actualizaciones** consulta las releases públicas de NovaStream-Downloads en macOS y Windows. Desde la 0.3.8 o anteriores, instala esta versión una vez a mano.
+- Los paquetes ya no incluyen archivos de depuración `.map`, así que pesan menos.
+
 ## 0.3.8
 
 - Selector de tipo de biblioteca con tarjetas visibles y selección mediante teclado.

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { selectUpdate, swapInstallation } from './update.mjs';
 
-const url = 'https://github.com/MitsuriKan255/NovaStream/releases/download/';
+const url = 'https://github.com/MitsuriKan255/NovaStream-Downloads/releases/download/';
 function release(version, type = 'macOS-universal') {
   const name = 'NovaStream-' + version + '-' + type + '.zip';
   return { tag_name: 'v' + version, body: 'Novedades', draft: false, prerelease: true, assets: [{
@@ -23,8 +23,10 @@ test('requiere el paquete de la edición, publicado y verificable', () => {
   const draft = { ...release('0.3.9', 'macOS-project-universal'), draft: true };
   const invalid = release('0.3.8', 'macOS-project-universal');
   invalid.assets[0].browser_download_url = 'https://example.org/copia.zip';
+  const privateRepo = release('0.3.10', 'macOS-project-universal');
+  privateRepo.assets[0].browser_download_url = privateRepo.assets[0].browser_download_url.replace('NovaStream-Downloads/', 'NovaStream/');
   const valid = release('0.3.7', 'macOS-project-universal');
-  assert.equal(selectUpdate([draft, invalid, valid], '0.3.6', 'project').version, '0.3.7');
+  assert.equal(selectUpdate([draft, invalid, privateRepo, valid], '0.3.6', 'project').version, '0.3.7');
   assert.deepEqual(selectUpdate([release('0.3.9')], '0.3.6', 'project'), { state: 'missing' });
 });
 

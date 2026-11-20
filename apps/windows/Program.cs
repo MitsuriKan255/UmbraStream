@@ -37,7 +37,7 @@ internal sealed record Preferences(int Port = 4330, string Browser = "");
 internal sealed class Tray : ApplicationContext
 {
     private const string EdgeExecutable = @"Microsoft\Edge\Application\msedge.exe";
-    private const string ReleasesUrl = "https://github.com/MitsuriKan255/NovaStream/releases";
+    private const string ReleasesUrl = "https://github.com/MitsuriKan255/NovaStream-Downloads/releases";
     private readonly string root = Path.Combine(AppContext.BaseDirectory, "runtime");
     private readonly string state = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NovaStream");
     private readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = TimeSpan.FromSeconds(2) };
@@ -397,8 +397,8 @@ internal sealed class Tray : ApplicationContext
                     UpdateCommand.Apply(prepared);
                     await Quit();
                     return;
-                case "private":
-                    if (MessageBox.Show("GitHub requiere acceso al repositorio. ¿Quieres abrir las publicaciones?",
+                case "feed-unavailable":
+                    if (MessageBox.Show("No se pudieron consultar las publicaciones. ¿Quieres abrir las descargas de NovaStream en GitHub?",
                         "Actualizaciones", MessageBoxButtons.YesNo) == DialogResult.Yes)
                     {
                         var edge = FindInstalledBrowser(EdgeExecutable);

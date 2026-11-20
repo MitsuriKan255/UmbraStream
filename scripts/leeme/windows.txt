@@ -1,0 +1,19 @@
+NovaStream {{version}} para Windows 11 x64
+=====================================
+
+1. Extrae la carpeta completa. Mantén runtime al lado de NovaStream.exe.
+2. Abre NovaStream.exe y busca su icono junto al reloj, también en el menú de iconos ocultos.
+3. Usa «Abrir en navegador» o «Abrir como app». La ventana de app usa Microsoft Edge, Chrome o Chromium.
+4. Crea tu cuenta de administrador y añade tus propias carpetas multimedia.
+
+El ejecutable incluye .NET y la carpeta runtime incluye Node.js. Si FFmpeg y FFprobe no están instalados, el primer arranque descarga y verifica el paquete de FFmpeg 9.1. Ese paso requiere internet.
+
+En Administración → Reproducción puedes elegir Automática, Intel Quick Sync, AMD AMF o Solo software y lanzar una prueba a 2160p. Cada códec y resolución dependen de la GPU y del controlador. Actualiza el controlador de Intel o AMD si la prueba falla.
+
+Preferencias permite cambiar el puerto local o elegir el navegador. «Salir de NovaStream» cierra el servidor, sus conversiones y las ventanas del perfil de app. El navegador personal se abre de forma independiente.
+
+Los datos se crean en %LOCALAPPDATA%\NovaStream. Esta carpeta de distribución está preparada para una instalación nueva. El ejecutable no lleva firma Authenticode, así que Windows puede mostrar el aviso de SmartScreen la primera vez.
+
+Desde el menú «Buscar actualizaciones» puedes comprobar las novedades y pulsar «Actualizar y reiniciar» para instalar la versión nueva.
+
+En Administración → Bibliotecas puedes explorar las carpetas del servidor o pegar su ruta, y elegir opciones por biblioteca.
