@@ -130,6 +130,8 @@ export class BackupService {
   async runIfDue(now = Date.now()) {
     const options = await this.options();
     if (!options.auto || this.active) return null;
+    // Hasta que se crea el administrador no hay nada que guardar.
+    if (!await this.ctx.db.installation.findUnique({ where: { id: 1 } })) return null;
     const newest = (await newestFirst(this.directory))[0];
     const age = newest ? now - (await stat(join(this.directory, newest))).mtimeMs : Infinity;
     if (age < day) return null;

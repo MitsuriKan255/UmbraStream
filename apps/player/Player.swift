@@ -184,7 +184,10 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        guard server != nil, (error as NSError).code != NSURLErrorCancelled else { return }
+        // Solo cuenta la ventana principal. Una descarga interrumpe la carga con el error 102 de WebKit y no es un fallo.
+        let failure = error as NSError
+        guard webView === self.webView, server != nil, failure.code != NSURLErrorCancelled,
+              !(failure.domain == "WebKitErrorDomain" && failure.code == 102) else { return }
         showConnect(error: "No se pudo abrir el servidor. Comprueba que esté encendido y en la misma red.")
     }
 
@@ -207,7 +210,8 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
 
     private func sameServer(_ url: URL) -> Bool {
         guard let server else { return false }
-        return url.scheme == server.scheme && url.host == server.host && (url.port ?? 80) == (server.port ?? 80)
+        func port(_ value: URL) -> Int { value.port ?? (value.scheme == "https" ? 443 : 80) }
+        return url.scheme == server.scheme && url.host == server.host && port(url) == port(server)
     }
 
     // Enlaces que piden ventana nueva («Abrir imagen»): si son del servidor se abren aquí con la misma sesión.

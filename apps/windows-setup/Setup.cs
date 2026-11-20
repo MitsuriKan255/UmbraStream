@@ -173,7 +173,9 @@ internal sealed class SetupWindow : Form
                 using (item)
                 {
                     string? path = null;
-                    try { path = item.MainModule?.FileName; } catch (System.ComponentModel.Win32Exception) { }
+                    try { path = item.MainModule?.FileName; }
+                    catch (System.ComponentModel.Win32Exception) { }
+                    catch (InvalidOperationException) { continue; }
                     if (path is null || path.StartsWith(target, StringComparison.OrdinalIgnoreCase)) { names.Add(name); break; }
                 }
             }

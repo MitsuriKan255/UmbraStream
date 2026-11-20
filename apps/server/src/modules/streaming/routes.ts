@@ -342,9 +342,10 @@ export function streamingRoutes(app: FastifyInstance, ctx: Context, transcodes: 
     const path = join(imgDir, key + (kind === 'logo' ? '.png' : '.jpg'));
     const exists = await stat(path).catch(() => null);
     if (!exists) {
+      // Como mucho 8 imágenes a la vez; las demás esperan su turno en lugar de fallar.
+      while (!pendingArt.has(key) && pendingArt.size >= 8) await Promise.race(pendingArt.values()).catch(() => undefined);
       let pending = pendingArt.get(key);
       if (!pending) {
-        if (pendingArt.size >= 8) throw new HttpError(503, 'Las miniaturas se están generando. Vuelve a intentarlo.');
         pending = (async () => {
           const input = await buildImage();
           await mkdir(imgDir, { recursive: true });
