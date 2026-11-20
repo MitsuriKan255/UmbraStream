@@ -21,15 +21,21 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
         let runtime = bundle.bundleURL.appendingPathComponent("Contents/Resources/runtime", isDirectory: true)
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("NovaStream", isDirectory: true)
-        return Server(root: portable ? runtime : bundle.bundleURL.deletingLastPathComponent(),
+        let project = bundle.bundleURL.deletingLastPathComponent()
+        let managedProject = bundle.object(forInfoDictionaryKey: "NovaProject") as? Bool == true
+        return Server(root: portable ? runtime : project,
             processLauncher: bundle.bundleURL.appendingPathComponent("Contents/MacOS/NovaProcess"),
-            stateDirectory: portable ? support : nil)
+            stateDirectory: managedProject ? project.appendingPathComponent("data/macos") : (portable ? support : nil),
+            projectDirectory: managedProject ? project : nil)
     }()
     private var statusItem: NSStatusItem?
     private var logs: LogsWindow?
     private var preferences: PreferencesWindow?
     private var externalMonitor: Timer?
     private var shuttingDown = false
+    private var updating = false
+    private var pendingUpdate: UpdateReply?
+    private var updateStartup = UpdateStartup()
     private let status = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private var actions: [String: NSMenuItem] = [:]
 
@@ -52,12 +58,19 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
         add(to: menu, key: "quit", title: "Salir de NovaStream", action: #selector(quit), shortcut: "q")
         item.menu = menu
         statusItem = item
-        server.changed = { [weak self] in self?.updateMenu() }
+        updateStartup?.report("starting")
+        server.changed = { [weak self] in
+            self?.updateMenu()
+            self?.reportUpdateStartup()
+        }
         externalMonitor = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.server.checkExternal() }
         }
         updateMenu()
         Task { await server.start() }
+        if CommandLine.arguments.contains("--nova-update-rollback") {
+            showError(Problem.message("La nueva versión no arrancó. Se recuperó la versión anterior."))
+        }
     }
 
     private func add(to menu: NSMenu, key: String, title: String, action: Selector, shortcut: String) {
@@ -75,12 +88,12 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
         actions["browser"]?.isEnabled = state.ready && !shuttingDown
         actions["web"]?.isEnabled = state.ready && !shuttingDown
         actions["settings"]?.isEnabled = !shuttingDown
-        actions["updates"]?.isEnabled = !shuttingDown
-        actions["quit"]?.isEnabled = !shuttingDown
+        actions["updates"]?.isEnabled = !shuttingDown && !updating
+        actions["quit"]?.isEnabled = !shuttingDown && !updating
         actions["restart"]?.title = state.ready || server.ownsServer ? "Reiniciar servidor" : "Iniciar servidor"
         let external: Bool
         if case .external = state { external = true } else { external = false }
-        actions["restart"]?.isEnabled = !state.busy && !shuttingDown && !external
+        actions["restart"]?.isEnabled = !state.busy && !shuttingDown && !external && !updating
         preferences?.update()
     }
 
@@ -95,10 +108,90 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func checkForUpdates() {
-        guard let releases = URL(string: "https://github.com/MitsuriKan255/NovaStream/releases"),
-              NSWorkspace.shared.open(releases) else {
-            showError(Problem.message("No se pudo abrir la página de actualizaciones de NovaStream."))
-            return
+        guard !updating, !shuttingDown else { return }
+        updating = true
+        updateMenu()
+        Task {
+            let progress = UpdateProgress()
+            defer {
+                progress.close()
+                updating = false
+                updateMenu()
+            }
+            do {
+                let bundle = Bundle.main
+                let type = (bundle.bundleIdentifier == "local.novastream.portable") ? "mac" : "project"
+                guard let node = server.nodePath,
+                      let current = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String else {
+                    throw Problem.message("No se pudo identificar esta instalación de NovaStream.")
+                }
+                let command = UpdateCommand(node: node, script: server.root.appendingPathComponent("scripts/update.mjs").path)
+                progress.show("Buscando actualizaciones…")
+                let release = try await command.request(["check", current, type])
+                progress.close()
+                let alert = NSAlert()
+                switch release.state {
+                case "current":
+                    alert.messageText = "Ya tienes la última versión"
+                    alert.informativeText = "NovaStream " + current
+                    alert.runModal()
+                case "available":
+                    guard let version = release.version else { throw Problem.message("La publicación no indica su versión.") }
+                    alert.messageText = "NovaStream " + version + " disponible"
+                    alert.informativeText = "Versión instalada " + current
+                    if let notes = release.notes, !notes.isEmpty {
+                        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 390, height: 150))
+                        let text = NSTextView(frame: scroll.contentView.bounds)
+                        text.string = notes
+                        text.isEditable = false
+                        text.autoresizingMask = [.width]
+                        scroll.documentView = text
+                        scroll.hasVerticalScroller = true
+                        alert.accessoryView = scroll
+                    }
+                    alert.addButton(withTitle: "Actualizar y reiniciar")
+                    alert.addButton(withTitle: "Ahora no")
+                    guard alert.runModal() == .alertFirstButtonReturn else { return }
+                    if case .external = server.state {
+                        throw Problem.message("Cierra la otra instancia de NovaStream antes de actualizar.")
+                    }
+                    progress.show("Descargando y verificando NovaStream " + version + "…")
+                    pendingUpdate = try await command.request(["prepare", bundle.bundlePath, type, current, version,
+                        String(ProcessInfo.processInfo.processIdentifier)])
+                    progress.close()
+                    NSApp.terminate(nil)
+                case "private":
+                    alert.messageText = "GitHub requiere acceso al repositorio"
+                    alert.informativeText = "Cuando las publicaciones sean públicas, podrás actualizarlas desde aquí."
+                    alert.addButton(withTitle: "Abrir publicaciones")
+                    alert.addButton(withTitle: "Cerrar")
+                    if alert.runModal() == .alertFirstButtonReturn,
+                       let address = URL(string: "https://github.com/MitsuriKan255/NovaStream/releases") {
+                        NSWorkspace.shared.open(address)
+                    }
+                default:
+                    alert.messageText = "No hay un paquete de actualización compatible"
+                    alert.informativeText = "Las versiones instalables aparecerán aquí cuando se publique su paquete."
+                    alert.runModal()
+                }
+            } catch {
+                progress.close()
+                showError(error)
+            }
+        }
+    }
+
+    private func reportUpdateStartup() {
+        guard let startup = updateStartup else { return }
+        switch server.state {
+        case .managed:
+            startup.report("ready")
+            updateStartup = nil
+        case .failed, .external:
+            startup.report("failed")
+            updateStartup = nil
+            NSApp.terminate(nil)
+        default: break
         }
     }
 
@@ -122,15 +215,26 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard !shuttingDown else { return .terminateLater }
+        if updating && pendingUpdate == nil { return .terminateCancel }
         shuttingDown = true
         externalMonitor?.invalidate()
         updateMenu()
         Task {
-            let stopped = await server.shutdown()
+            var stopped = await server.shutdown()
+            if stopped, let update = pendingUpdate {
+                do { try UpdateCommand.apply(update) }
+                catch {
+                    stopped = false
+                    showError(error)
+                    await server.resumeAfterShutdown()
+                }
+            } else if !stopped {
+                showError(Problem.message("NovaStream todavía está cerrando su servidor. Inténtalo nuevamente."))
+            }
+            pendingUpdate = nil
             if !stopped {
                 shuttingDown = false
                 updateMenu()
-                showError(Problem.message("NovaStream todavía está cerrando su servidor. Inténtalo nuevamente."))
             }
             sender.reply(toApplicationShouldTerminate: stopped)
         }

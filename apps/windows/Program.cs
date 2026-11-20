@@ -48,6 +48,7 @@ internal sealed class Tray : ApplicationContext
     private readonly ToolStripMenuItem webApp = new("Abrir como app");
     private readonly ToolStripMenuItem restart = new("Reiniciar servidor");
     private readonly ToolStripMenuItem preferencesItem = new("Preferencias…");
+    private readonly ToolStripMenuItem updates = new("Buscar actualizaciones");
     private readonly ToolStripMenuItem quit = new("Salir de NovaStream");
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 800 };
     private readonly object logLock = new();
@@ -58,7 +59,8 @@ internal sealed class Tray : ApplicationContext
     private CancellationTokenSource? startup;
     private string? stopFile;
     private Preferences prefs;
-    private bool busy, quitting, ready;
+    private bool busy, quitting, ready, updating;
+    private UpdateStartup? updateStartup = UpdateStartup.Read();
     private int listenPort;
     private string Log => Path.Combine(state, "server.log");
     private string PrefsFile => Path.Combine(state, "tray.json");
@@ -72,16 +74,20 @@ internal sealed class Tray : ApplicationContext
         var menu = new ContextMenuStrip();
         menu.Items.AddRange([status, new ToolStripSeparator(), browser, webApp,
             new ToolStripMenuItem("Mostrar logs", null, (_, _) => ShowLogs()), restart, new ToolStripSeparator(), preferencesItem,
-            new ToolStripMenuItem("Buscar actualizaciones", null, (_, _) => CheckForUpdates()), quit]);
+            updates, quit]);
         tray = new NotifyIcon { Text = "NovaStream", Icon = icon, Visible = true, ContextMenuStrip = menu };
         browser.Click += (_, _) => OpenBrowser(false);
         webApp.Click += (_, _) => OpenBrowser(true);
         restart.Click += async (_, _) => await Restart();
+        updates.Click += async (_, _) => await CheckForUpdates();
         quit.Click += async (_, _) => await Quit();
         preferencesItem.Click += (_, _) => ShowPreferences();
         tray.DoubleClick += (_, _) => { if (ready) OpenBrowser(true); else if (!busy) ShowLogs(); };
         timer.Tick += FirstStart;
+        updateStartup?.Report("starting");
         Update("Iniciando servidor…");
+        if (Environment.GetCommandLineArgs().Contains("--nova-update-rollback"))
+            tray.ShowBalloonTip(6500, "NovaStream", "La nueva versión no arrancó. Se recuperó la versión anterior.", ToolTipIcon.Warning);
         timer.Start();
     }
 
@@ -118,9 +124,10 @@ internal sealed class Tray : ApplicationContext
         status.Text = text;
         tray.Text = "NovaStream · " + text;
         browser.Enabled = webApp.Enabled = ready && !quitting;
-        restart.Enabled = preferencesItem.Enabled = !busy && !quitting;
+        restart.Enabled = preferencesItem.Enabled = !busy && !quitting && !updating;
         restart.Text = ready ? "Reiniciar servidor" : "Iniciar servidor";
-        quit.Enabled = !quitting;
+        quit.Enabled = !quitting && !updating;
+        updates.Enabled = !quitting && !updating;
     }
 
     private void ShowError(string message) => MessageBox.Show(message, "NovaStream", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -189,6 +196,8 @@ internal sealed class Tray : ApplicationContext
                         timer.Tick += Monitor;
                         timer.Start();
                         Update("Servidor en marcha");
+                        updateStartup?.Report("ready");
+                        updateStartup = null;
                         return;
                     }
                 }
@@ -203,6 +212,13 @@ internal sealed class Tray : ApplicationContext
             AppendLog(error.Message);
             await Stop(false);
             Update(error.Message.Contains("puerto", StringComparison.OrdinalIgnoreCase) ? "Puerto ocupado · abre Preferencias" : "Servidor detenido · consulta los logs");
+            if (updateStartup is not null)
+            {
+                updateStartup.Report("failed");
+                updateStartup = null;
+                await Quit();
+                return;
+            }
             if (!quitting) tray.ShowBalloonTip(6500, "NovaStream", error.Message, ToolTipIcon.Warning);
         }
         finally
@@ -338,22 +354,70 @@ internal sealed class Tray : ApplicationContext
         catch (Exception error) { ShowError(error.Message); }
     }
 
-    private void CheckForUpdates()
+    private async Task CheckForUpdates()
     {
+        if (updating || quitting) return;
+        updating = true;
+        Update(status.Text ?? "");
+        using var progress = new UpdateProgress();
         try
         {
-            var edge = FindInstalledBrowser(EdgeExecutable);
-            if (edge is null)
+            string current = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version!.ToString(3);
+            var command = new UpdateCommand(root);
+            progress.Display("Buscando actualizaciones…");
+            var release = await command.Request("check", current, "windows");
+            progress.Hide();
+            switch (release.State)
             {
-                Process.Start(new ProcessStartInfo(ReleasesUrl) { UseShellExecute = true })?.Dispose();
-                return;
+                case "current":
+                    MessageBox.Show("Ya tienes la última versión de NovaStream (" + current + ").", "Actualizaciones");
+                    return;
+                case "available":
+                    if (release.Version is null) throw new InvalidOperationException("La publicación no indica su versión.");
+                    using (var confirmation = new Form { Text = "NovaStream " + release.Version + " disponible",
+                        AutoScaleMode = AutoScaleMode.Dpi, ClientSize = new Size(520, 301), StartPosition = FormStartPosition.CenterScreen,
+                        FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false })
+                    {
+                        var version = new Label { Text = "Versión instalada " + current, AutoSize = true, Left = 18, Top = 14 };
+                        var notes = new TextBox { Text = (release.Notes ?? "").ReplaceLineEndings(), ReadOnly = true, Multiline = true,
+                            ScrollBars = ScrollBars.Vertical, Left = 18, Top = 44, Width = 484, Height = 198 };
+                        var install = new Button { Text = "Actualizar y reiniciar", DialogResult = DialogResult.OK,
+                            Left = 240, Top = 256, Width = 156, Height = 30 };
+                        var cancel = new Button { Text = "Ahora no", DialogResult = DialogResult.Cancel,
+                            Left = 405, Top = 256, Width = 97, Height = 30 };
+                        confirmation.Controls.AddRange([version, notes, install, cancel]);
+                        confirmation.AcceptButton = install;
+                        confirmation.CancelButton = cancel;
+                        if (confirmation.ShowDialog() != DialogResult.OK) return;
+                    }
+                    progress.Display("Descargando y verificando NovaStream " + release.Version + "…");
+                    var prepared = await command.Request("prepare", Application.ExecutablePath, "windows",
+                        current, release.Version, Environment.ProcessId.ToString());
+                    progress.Hide();
+                    UpdateCommand.Apply(prepared);
+                    await Quit();
+                    return;
+                case "private":
+                    if (MessageBox.Show("GitHub requiere acceso al repositorio. ¿Quieres abrir las publicaciones?",
+                        "Actualizaciones", MessageBoxButtons.YesNo) == DialogResult.Yes)
+                    {
+                        var edge = FindInstalledBrowser(EdgeExecutable);
+                        var start = new ProcessStartInfo(edge ?? ReleasesUrl) { UseShellExecute = edge is null };
+                        if (edge is not null) start.ArgumentList.Add(ReleasesUrl);
+                        Process.Start(start)?.Dispose();
+                    }
+                    return;
+                default:
+                    MessageBox.Show("No hay un paquete de actualización compatible disponible.", "Actualizaciones");
+                    return;
             }
-
-            var browserStart = new ProcessStartInfo(edge) { UseShellExecute = false };
-            browserStart.ArgumentList.Add(ReleasesUrl);
-            Process.Start(browserStart)?.Dispose();
         }
-        catch (Exception error) { ShowError(error.Message); }
+        catch (Exception error) { progress.Hide(); ShowError(error.Message); }
+        finally
+        {
+            updating = false;
+            if (!quitting) Update(status.Text ?? "");
+        }
     }
 
     private void ShowLogs()

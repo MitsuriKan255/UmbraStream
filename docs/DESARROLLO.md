@@ -118,7 +118,7 @@ En Windows, el modo automático intenta Intel Quick Sync y AMD AMF según el có
 
 ### Publicar una actualización
 
-Incrementa la versión y añade las novedades al inicio de `CHANGELOG.md`. Tras verificar las compilaciones, sube el código al repositorio privado y crea una etiqueta y una publicación nuevas para esa versión. Adjunta los ZIP de macOS y Windows, sus sumas SHA-256 y las notas de cambios. Mantén las etiquetas y publicaciones anteriores disponibles.
+Incrementa la versión y añade las novedades al inicio de `CHANGELOG.md`. Tras verificar las compilaciones, sube el código al repositorio privado y crea una etiqueta y una publicación nuevas para esa versión. Adjunta los ZIP, sus sumas SHA-256 y las notas de cambios. El actualizador descubre archivos terminados en `macOS-universal.zip`, `macOS-project-universal.zip` y `Windows-x64.zip` cuyo nombre empieza por `NovaStream-` y la versión de la etiqueta. Genera el paquete de macOS para proyectos locales con el mismo runtime y `NOVA_MAC_PROJECT_BUILD=1`. Mantén las etiquetas y publicaciones anteriores disponibles.
 
 ## Desarrollo y pruebas
 

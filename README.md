@@ -8,7 +8,7 @@ NovaStream es un **servidor multimedia personal autoalojado** para películas, s
 
 ## Instalar
 
-Descarga el ZIP de tu plataforma desde **Releases**. El repositorio es privado. Para ver y descargar los archivos, inicia sesión con una cuenta de GitHub que tenga acceso.
+Descarga el ZIP de tu plataforma desde **Releases**. Mientras el repositorio sea privado, los archivos están disponibles para las cuentas de GitHub con acceso.
 
 | Plataforma | Requisitos | Inicio |
 | --- | --- | --- |
@@ -43,12 +43,9 @@ Puedes comprobar el rendimiento desde **Administración → Reproducción** y **
 
 ## Actualizar y conservar los datos
 
-1. Crea una copia desde **Administración → Copias de seguridad**.
-2. Abre **Buscar actualizaciones** desde el icono de NovaStream en la barra de menús o la bandeja del sistema. Descarga la nueva versión desde GitHub. [Releases de NovaStream](https://github.com/MitsuriKan255/NovaStream/releases)
-3. Cierra el servidor con **Salir de NovaStream**. En macOS, reemplaza `NovaStream.app`. En Windows, extrae la distribución completa y sustituye también `runtime`.
-4. Abre NovaStream. La aplicación reutiliza la configuración y las cuentas de la instalación.
+Desde la 0.3.6, el menú **Buscar actualizaciones** comprueba las publicaciones de GitHub y muestra la versión y sus novedades. Pulsa **Actualizar y reiniciar** para descargar el paquete, verificar su huella SHA-256 e instalarlo. La actualización del menú requiere que el repositorio y los archivos de la publicación sean públicos.
 
-En macOS se abre el navegador predeterminado. En Windows se abre Edge si está instalado y, si no, el navegador predeterminado. Usa tu sesión habitual de GitHub con acceso al repositorio privado. La descarga y la instalación son manuales.
+Para instalar la 0.3.6 desde una versión anterior o descargar mientras el repositorio siga privado, guarda una copia desde **Administración → Copias de seguridad**, cierra NovaStream y reemplaza la app de macOS o el ejecutable y la carpeta `runtime` en Windows. Las instalaciones de macOS que arrancan un proyecto local usan el ZIP `macOS-project-universal` junto a su `.env`. [Releases de NovaStream](https://github.com/MitsuriKan255/NovaStream/releases)
 
 Los datos de las ediciones descargables se guardan en `~/Library/Application Support/NovaStream` en macOS y `%LOCALAPPDATA%\NovaStream` en Windows. Conserva esas carpetas al actualizar.
 
@@ -58,4 +55,4 @@ El servidor usa Node.js, Fastify, Prisma y SQLite. La interfaz usa React y Vite.
 
 ## Licencia
 
-[MIT](LICENSE). Los componentes de terceros conservan sus licencias. Las distribuciones incluyen los avisos correspondientes.
+[Licencia de uso personal](LICENSE). Mitsuri conserva los derechos sobre el código y los recursos originales. Los componentes de terceros conservan sus licencias.

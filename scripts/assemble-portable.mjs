@@ -18,10 +18,11 @@ async function assemble(platform, destination, dependencies) {
   const from = name => join(source, name);
   const to = name => join(destination, name);
   await mkdir(destination, { recursive: true });
-  for (const path of ['apps/server/dist', 'apps/server/prisma/migrations', 'apps/web/dist', 'scripts/portable.mjs', 'scripts/ffmpeg-dist.json']) {
+  for (const path of ['apps/server/dist', 'apps/server/prisma/migrations', 'apps/web/dist', 'scripts/portable.mjs', 'scripts/update.mjs', 'scripts/ffmpeg-dist.json']) {
     await copy(from(path), to(path));
   }
   await writeFile(to('package.json'), JSON.stringify({ name: packageData.name, version: packageData.version, type: 'module', private: true }, null, 2) + '\n');
+  await copy(from('LICENSE'), to('licenses/NovaStream.txt'));
   await copy(join(stage, dependencies, 'node_modules'), to('node_modules'));
   await rm(to('node_modules/.prisma/client'), { recursive: true, force: true });
   await copy(from('node_modules/.prisma/client'), to('node_modules/.prisma/client'));

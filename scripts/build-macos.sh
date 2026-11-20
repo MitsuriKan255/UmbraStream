@@ -28,7 +28,11 @@ build_version="$("$node_path" --print 'const [major,...tail]=require("./package.
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $build_version" "$contents/Info.plist"
 if [ -n "${NOVA_MAC_RUNTIME_DIR:-}" ]; then
     /usr/libexec/PlistBuddy -c 'Add :NovaPortable bool true' "$contents/Info.plist"
-    /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier local.novastream.portable' "$contents/Info.plist"
+    if [ "${NOVA_MAC_PROJECT_BUILD:-0}" = 1 ]; then
+        /usr/libexec/PlistBuddy -c 'Add :NovaProject bool true' "$contents/Info.plist"
+    else
+        /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier local.novastream.portable' "$contents/Info.plist"
+    fi
     /usr/libexec/PlistBuddy -c 'Set :LSMinimumSystemVersion 13.5' "$contents/Info.plist"
     /usr/bin/ditto "$NOVA_MAC_RUNTIME_DIR" "$contents/Resources/runtime"
 else
@@ -58,14 +62,14 @@ if [ -n "${NOVA_MAC_RUNTIME_DIR:-}" ]; then
     for arch in arm64 x86_64; do
         /usr/bin/swiftc -O -parse-as-library -swift-version 5 -target "$arch-apple-macosx13.0" \
             -module-cache-path "$work/module-cache-$arch" \
-            apps/macos/Server.swift apps/macos/Windows.swift apps/macos/NovaStream.swift -o "$work/NovaStream-$arch"
+            apps/macos/Server.swift apps/macos/Windows.swift apps/macos/Updates.swift apps/macos/NovaStream.swift -o "$work/NovaStream-$arch"
     done
     /usr/bin/lipo -create "$work/NovaStream-arm64" "$work/NovaStream-x86_64" -output "$contents/MacOS/NovaStream"
 else
     /usr/bin/clang -O2 -Wall -Wextra -Werror -mmacosx-version-min=13.0 apps/macos/ProcessGroup.c -o "$contents/MacOS/NovaProcess"
     /usr/bin/swiftc -O -parse-as-library -swift-version 5 -target "$(uname -m)-apple-macosx13.0" \
         -module-cache-path "$work/module-cache" \
-        apps/macos/Server.swift apps/macos/Windows.swift apps/macos/NovaStream.swift -o "$contents/MacOS/NovaStream"
+        apps/macos/Server.swift apps/macos/Windows.swift apps/macos/Updates.swift apps/macos/NovaStream.swift -o "$contents/MacOS/NovaStream"
 fi
 /usr/bin/codesign --force --sign - "$contents/MacOS/NovaProcess"
 /usr/bin/codesign --force --sign - "$work/NovaStream.app"

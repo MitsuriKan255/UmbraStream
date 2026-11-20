@@ -48,6 +48,7 @@ final class Server {
     let log: URL
     private let processLauncher: URL
     private let portable: Bool
+    private let projectDirectory: URL?
     private let preferencesFile: URL
     private let fm = FileManager.default
     private var process: Process?
@@ -60,9 +61,10 @@ final class Server {
     private(set) var state: State = .stopped { didSet { changed?() } }
     var changed: (() -> Void)?
 
-    init(root: URL, processLauncher: URL, stateDirectory: URL? = nil) {
+    init(root: URL, processLauncher: URL, stateDirectory: URL? = nil, projectDirectory: URL? = nil) {
         self.processLauncher = processLauncher
         self.root = root
+        self.projectDirectory = projectDirectory
         portable = fm.fileExists(atPath: root.appendingPathComponent("scripts/portable.mjs").path) && fm.fileExists(atPath: root.appendingPathComponent("bin").path)
         storage = stateDirectory ?? root.appendingPathComponent("data/macos", isDirectory: true)
         log = storage.appendingPathComponent("server.log")
@@ -85,6 +87,7 @@ final class Server {
             .compactMap { $0 }.joined(separator: ":")
         if portable {
             values["NOVASTREAM_STATE"] = storage.path
+            values["NOVASTREAM_PROJECT_DIRECTORY"] = projectDirectory?.path
             values["NODE_OPTIONS"] = nil
             values["NODE_PATH"] = nil
         }
@@ -286,6 +289,11 @@ final class Server {
         browsers.removeAll()
         if !stopped { ending = false }
         return stopped
+    }
+
+    func resumeAfterShutdown() async {
+        ending = false
+        await start()
     }
 
     func restart() async throws {

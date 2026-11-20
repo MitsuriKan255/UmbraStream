@@ -1,5 +1,12 @@
 # Cambios de NovaStream
 
+## 0.3.6
+
+- **Buscar actualizaciones** comprueba la versión desde el menú de macOS o la bandeja de Windows. Con acceso público a GitHub, permite leer las novedades y elegir **Actualizar y reiniciar**.
+- Descarga verificada mediante SHA-256. Se sustituyen los archivos de la aplicación, con recuperación de la versión anterior si el servidor actualizado no arranca. Las carpetas de datos y perfiles quedan fuera del reemplazo.
+- Paquete de actualización de macOS para instalaciones vinculadas a un proyecto local. Conserva el directorio del proyecto, la configuración y los perfiles.
+- Licencia de uso personal para las nuevas versiones de NovaStream. Los componentes de terceros conservan sus licencias.
+
 ## 0.3.5
 
 - Añade **Buscar actualizaciones** al menú nativo de macOS y a la bandeja de Windows. Abre las publicaciones privadas de GitHub en el navegador habitual de macOS o en Edge en Windows.
