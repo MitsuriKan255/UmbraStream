@@ -202,15 +202,27 @@ async function waitForServer(status) {
   return { ready: false, pid };
 }
 
-export async function swapInstallation(entries, backup, startUpdated) {
+// En Windows, el antivirus o el indexador pueden tener abierto un archivo unos segundos después de cerrar
+// NovaStream. Se reintenta antes de dar la actualización por fallida.
+async function move(from, to, attempts = process.platform === 'win32' ? 40 : 1) {
+  for (let attempt = 1; ; attempt++) {
+    try { return await rename(from, to); }
+    catch (error) {
+      if (attempt >= attempts || !['EPERM', 'EBUSY', 'EACCES'].includes(error.code)) throw error;
+      await sleep(250);
+    }
+  }
+}
+
+export async function swapInstallation(entries, backup, startUpdated, retries) {
   const moved = [];
   try {
     for (const entry of entries) {
       const saved = join(backup, basename(entry.target));
-      await rename(entry.target, saved);
+      await move(entry.target, saved, retries);
       const step = { ...entry, saved, installed: false };
       moved.push(step);
-      await rename(entry.replacement, entry.target);
+      await move(entry.replacement, entry.target, retries);
       step.installed = true;
     }
     if (await startUpdated()) return true;
@@ -218,8 +230,8 @@ export async function swapInstallation(entries, backup, startUpdated) {
     if (error.keepBackup) throw error;
   }
   for (const step of moved.reverse()) {
-    if (step.installed) await rename(step.target, step.replacement);
-    await rename(step.saved, step.target);
+    if (step.installed) await move(step.target, step.replacement, retries);
+    await move(step.saved, step.target, retries);
   }
   return false;
 }

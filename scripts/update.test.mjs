@@ -55,3 +55,26 @@ test('recupera app y runtime si la actualización falla al arrancar o al reempla
     assert.equal(await readFile(settings, 'utf8'), 'datos');
   } finally { await rm(workspace, { recursive: true, force: true }); }
 });
+
+test('reintenta si un archivo sigue bloqueado unos instantes, como pasa en Windows con el antivirus', async () => {
+  const { chmod } = await import('node:fs/promises');
+  const workspace = await mkdtemp(join(tmpdir(), 'nova-update-retry-'));
+  const install = join(workspace, 'install');
+  try {
+    await mkdir(install);
+    await mkdir(join(workspace, 'staged'));
+    await mkdir(join(workspace, 'backup'));
+    const target = join(install, 'NovaStream.exe');
+    await writeFile(target, 'anterior');
+    await writeFile(join(workspace, 'staged', 'NovaStream.exe'), 'nueva');
+    await chmod(install, 0o555);
+    setTimeout(() => { void chmod(install, 0o755); }, 500);
+    const installed = await swapInstallation([{ target, replacement: join(workspace, 'staged', 'NovaStream.exe') }],
+      join(workspace, 'backup'), async () => true, 40);
+    assert.equal(installed, true);
+    assert.equal(await readFile(target, 'utf8'), 'nueva');
+  } finally {
+    await chmod(install, 0o755).catch(() => {});
+    await rm(workspace, { recursive: true, force: true });
+  }
+});

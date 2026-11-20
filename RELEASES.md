@@ -6,6 +6,7 @@ English notes for each version. They are published as the description of each re
 
 - **NovaStream Server (Mac):** **Actualizar y reiniciar** (Update and restart) no longer freezes the app. The download finished, but the app never closed to install the new version.
 - Updates left unfinished are removed automatically after an hour.
+- **Windows:** if the antivirus or the search indexer still has a file open while updating, the installer waits and retries instead of going back to the previous version.
 - If you have 0.5.0 or 0.5.1 on a Mac, install this version once with the `.pkg` installer. From then on, updates install by themselves. Windows was not affected.
 
 ## 0.5.1

@@ -4,6 +4,7 @@
 
 - **NovaStream Server (Mac):** «Actualizar y reiniciar» ya no deja la app bloqueada. La descarga terminaba, pero la app no llegaba a cerrarse para instalar la versión nueva.
 - Las actualizaciones que se quedan a medias se borran solas al cabo de una hora.
+- **Windows:** si el antivirus o el indexador tienen un archivo abierto justo al actualizar, el instalador espera y lo reintenta en vez de volver a la versión anterior.
 - Si tienes la 0.5.0 o la 0.5.1 en un Mac, instala esta versión una vez con el instalador `.pkg`. Desde aquí, las actualizaciones se instalan solas. Windows no estaba afectado.
 
 ## 0.5.1
