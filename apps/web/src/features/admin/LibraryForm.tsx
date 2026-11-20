@@ -85,9 +85,11 @@ export function LibraryForm({ item, save, cancel, busy }: { item?: Library; save
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim() || !paths.length || paths.length > 50) {
+    // Sin nombre se usa el del tipo, que es lo que muestra el campo.
+    const finalName = name.trim() || libraryLabels[kind];
+    if (!paths.length || paths.length > 50) {
       setSection('general');
-      setError(!name.trim() ? 'Escribe un nombre para la biblioteca.' : 'Añade entre una y 50 carpetas.');
+      setError('Añade entre una y 50 carpetas.');
       return;
     }
     if (!Number.isInteger(options.interval) || options.interval < -1 || options.interval > 10080) {
@@ -98,7 +100,7 @@ export function LibraryForm({ item, save, cancel, busy }: { item?: Library; save
     }
     setError('');
     const unchanged = item && JSON.stringify(paths) === JSON.stringify(item.roots?.map(root => root.path));
-    save({ name: name.trim(), kind, language: language + (region ? '-' + region : ''), externalMetadata: external,
+    save({ name: finalName, kind, language: language + (region ? '-' + region : ''), externalMetadata: external,
       options, ...(!unchanged ? { roots: paths } : {}) });
   }
 
@@ -129,7 +131,7 @@ export function LibraryForm({ item, save, cancel, busy }: { item?: Library; save
           </div>
         </fieldset>
         <label className="library-editor-field">Nombre de la biblioteca
-          <input name="name" maxLength={100} required placeholder={libraryLabels[kind]} value={name}
+          <input name="name" maxLength={100} placeholder={libraryLabels[kind]} value={name}
             onChange={event => setName(event.target.value)} />
         </label>
         {item && kind !== item.kind && <div className="notice">Cambiar el tipo vuelve a crear el catálogo de esta biblioteca.</div>}

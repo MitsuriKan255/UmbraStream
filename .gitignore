@@ -18,3 +18,4 @@ apps/windows-player/bin/
 apps/windows-player/obj/
 apps/windows-setup/bin/
 apps/windows-setup/obj/
+.claude/

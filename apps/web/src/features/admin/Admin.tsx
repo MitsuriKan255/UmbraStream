@@ -110,7 +110,7 @@ function Libraries({ onChange }: { onChange: () => void }) {
             <span><LibraryIcon kind={item.kind} size={20} /><strong>{item.name}</strong></span>
           </Link>
           <div className="admin-library-info">
-            <div><small>{libraryLabels[item.kind]} · {item._count?.items ?? 0} títulos</small><JobChip job={job} /></div>
+            <div><small>{libraryLabels[item.kind]} · {item._count?.items ?? 0} {(item._count?.items ?? 0) === 1 ? 'título' : 'títulos'}</small><JobChip job={job} /></div>
             <details className="library-menu">
               <summary className="icon-button" aria-label={'Opciones de ' + item.name}><Ellipsis size={20} /></summary>
               <div>

@@ -12,7 +12,7 @@ interface Settings {
   video: VideoPolicy; videoSupport: VideoSupport; tvmazeEnabled: boolean; metadataPriority: 'local' | 'provider';
   artworkPriority: 'local' | 'provider'; imdbEnabled: boolean;
   ffmpeg: boolean; ffprobe: boolean; transcodeConcurrency: number; transcodeCacheGb: number;
-  network: { managed: boolean; enabled: boolean; addresses: string[] };
+  network: { managed: boolean; enabled: boolean; addresses: { url: string; label: string }[] };
 }
 
 function NetworkAccess({ network, save }: { network: Settings['network']; save: (enabled: boolean) => Promise<void> }) {
@@ -31,7 +31,7 @@ function NetworkAccess({ network, save }: { network: Settings['network']; save: 
         Permitir que otros dispositivos de mi red se conecten a NovaStream</label>
       <small>Incluye la red de casa y redes privadas como Tailscale. Las conexiones desde internet se rechazan siempre. La cuenta de administrador solo se crea desde este equipo.</small>
       {network.enabled && (network.addresses.length
-        ? <div><p>Desde otro dispositivo, abre una de estas direcciones:</p><ul>{network.addresses.map(address => <li key={address}><code>{address}</code></li>)}</ul>
+        ? <div><p>Desde otro dispositivo, abre una de estas direcciones:</p><ul>{network.addresses.map(address => <li key={address.url}><code>{address.url}</code> · {address.label}</li>)}</ul>
           <small>Si el sistema pregunta si permites conexiones entrantes para NovaStream o Node.js, acéptalo para redes privadas.</small></div>
         : <p>Este equipo no está conectado ahora mismo a ninguna red local.</p>)}
       {failed && <Message>{failed}</Message>}

@@ -43,7 +43,7 @@ function AutomaticBackups({ changed }: { changed: () => void }) {
       <label>Copias que se conservan<input name="keep" type="number" min={1} max={60} required defaultValue={data.keep} />
         <small>Al crear una copia nueva se borran las más antiguas. También cuenta las copias manuales.</small></label>
       <label>Carpeta adicional (opcional)
-        <div className="button-row"><input value={target} onChange={event => setFolder(event.target.value)} placeholder="Por ejemplo, una carpeta de iCloud Drive o de un disco externo" />
+        <div className="field-action"><input value={target} onChange={event => setFolder(event.target.value)} placeholder="iCloud Drive o un disco externo" />
           <button type="button" className="button secondary" onClick={() => setPicking(true)}><FolderOpen size={16} /> Elegir</button></div>
         <small>Guarda también cada copia fuera de este equipo o en otro disco. Déjala vacía para usar solo la carpeta de datos de NovaStream.</small></label>
       {data.latest && <p>Última copia: {time.format(new Date(data.latest))}</p>}

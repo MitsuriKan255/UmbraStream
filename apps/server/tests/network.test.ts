@@ -1,7 +1,7 @@
 import Fastify from 'fastify';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Context } from '../src/context.js';
-import { isPrivateAddress, NetworkAccess } from '../src/modules/settings/network.js';
+import { isPrivateAddress, lanAddresses, NetworkAccess } from '../src/modules/settings/network.js';
 
 describe('acceso desde la red local', () => {
   afterEach(() => { delete process.env.NOVASTREAM_NETWORK; });
@@ -13,6 +13,15 @@ describe('acceso desde la red local', () => {
     for (const ip of ['8.8.8.8', '::ffff:84.12.3.4', '172.32.0.1', '100.128.0.1', '2001:4860:4860::8888']) {
       expect(isPrivateAddress(ip), ip).toBe(false);
     }
+  });
+
+  it('muestra primero la red de casa y Tailscale, y oculta las VPN si hay otra', () => {
+    const net = (address: string) => [{ address, family: 'IPv4', internal: false, netmask: '', mac: '', cidr: null }] as never;
+    expect(lanAddresses(4330, { en0: net('192.168.8.192'), utun0: net('10.135.18.152'), utun3: net('100.101.1.2') }))
+      .toEqual([{ url: 'http://192.168.8.192:4330/', label: 'Red local' }, { url: 'http://100.101.1.2:4330/', label: 'Tailscale' }]);
+    expect(lanAddresses(4330, { utun0: net('10.135.18.152') })).toEqual([{ url: 'http://10.135.18.152:4330/', label: 'Otra red' }]);
+    expect(lanAddresses(4330, { 'vEthernet (WSL)': net('172.20.0.1'), 'Wi-Fi': net('192.168.1.5') }))
+      .toEqual([{ url: 'http://192.168.1.5:4330/', label: 'Red local' }]);
   });
 
   async function server(stored: string | null) {

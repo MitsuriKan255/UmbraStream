@@ -27,14 +27,21 @@ export function isPrivateAddress(address: string) {
   return /^(f[cd][0-9a-f]{2}|fe[89ab][0-9a-f]):/.test(ip);
 }
 
-export function lanAddresses(port: number) {
-  const found = new Set<string>();
-  for (const list of Object.values(networkInterfaces())) {
+// Primero la red de casa (Wi-Fi o Ethernet) y Tailscale; las VPN y redes virtuales solo si no hay otra.
+export function lanAddresses(port: number, interfaces = networkInterfaces()) {
+  const found: { url: string; label: string; rank: number }[] = [];
+  for (const [name, list] of Object.entries(interfaces)) {
     for (const item of list ?? []) {
-      if (item.family === 'IPv4' && !item.internal && isPrivateAddress(item.address)) found.add('http://' + item.address + ':' + port + '/');
+      if (item.family !== 'IPv4' || item.internal || !isPrivateAddress(item.address) || item.address.startsWith('169.254.')) continue;
+      const [a, b] = item.address.split('.').map(Number);
+      const tailscale = a === 100 && b >= 64 && b <= 127;
+      const home = /^(en|eth|wlan|wl|Ethernet|Wi-?Fi|WLAN)/i.test(name) && !/^vEthernet/i.test(name);
+      found.push({ url: 'http://' + item.address + ':' + port + '/', label: tailscale ? 'Tailscale' : home ? 'Red local' : 'Otra red', rank: home ? 0 : tailscale ? 1 : 2 });
     }
   }
-  return [...found];
+  found.sort((x, y) => x.rank - y.rank);
+  const preferred = found.filter(item => item.rank < 2);
+  return (preferred.length ? preferred : found).map(({ url, label }) => ({ url, label }));
 }
 
 export class NetworkAccess {

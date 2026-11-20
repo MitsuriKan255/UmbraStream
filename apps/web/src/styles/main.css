@@ -387,3 +387,8 @@ progress { max-width: 100%; accent-color: var(--accent); }
   .player-header .player-header-info { max-width: 44%; }
   .player-output { display: none; }
 }
+
+/* Campo con un botón al lado, por ejemplo «Elegir» carpeta. */
+.field-action { display: flex; gap: 8px; align-items: center; }
+.field-action input { flex: 1; min-width: 0; }
+.field-action .button { flex: none; }
