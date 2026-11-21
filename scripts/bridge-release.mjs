@@ -57,9 +57,11 @@ try {
   }
 
   const tag = 'v' + version;
-  const exists = await exec('gh', ['repo', 'view', bridgeRepo, '--json', 'name'], true).then(() => true, () => false);
+  // Tras renombrar el repo, GitHub redirige el nombre antiguo al nuevo: solo cuenta si el repo se llama así de verdad.
+  const exists = await exec('gh', ['repo', 'view', bridgeRepo, '--json', 'name', '--jq', '.name'], true)
+    .then(name => name.trim() === bridgeRepo.split('/')[1], () => false);
   if (!exists) {
-    await exec('gh', ['repo', 'create', bridgeRepo, '--public', '--description',
+    await exec('gh', ['repo', 'create', bridgeRepo, '--public', '--add-readme', '--description',
       'NovaStream is now UmbraStream. Downloads: https://github.com/' + newRepo]);
   }
   const notes = join(work, 'notas.md');
