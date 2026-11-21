@@ -131,6 +131,15 @@ section { padding: clamp(70px, 10vw, 120px) 0 0; }
 .note { margin-top: 18px; font-size: 13.5px; color: var(--muted); }
 .note a { color: var(--accent-2); text-decoration: underline; text-underline-offset: 3px; }
 
+.quarantine { max-width: 640px; margin: 22px auto 0; text-align: left; }
+.panel .quarantine { margin: 20px 0 0; }
+.q-title { color: var(--muted); font-size: 13.5px; margin-bottom: 8px; }
+.q-cmd { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: #0b0911; }
+.q-cmd code { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--accent-2); }
+.q-copy { all: unset; cursor: pointer; flex: none; padding: 7px 12px; border-radius: 9px; background: #ffffff10; border: 1px solid var(--line-2); font-size: 13px; font-weight: 700; color: var(--text); }
+.q-copy:hover { background: #ffffff1a; }
+.q-copy:focus-visible { outline: 2px solid var(--accent-2); }
+
 /* Preguntas */
 .faq { margin-top: 36px; display: grid; gap: 10px; max-width: 860px; }
 .faq details { border-radius: 16px; border: 1px solid var(--line); background: var(--card); padding: 4px 22px; }
@@ -178,6 +187,10 @@ footer .links { display: flex; gap: 22px; margin-left: auto; } footer a:hover { 
         <a class="button ghost" href="#descargar" data-t="t8">Other systems</a>
       </div>
       <p class="meta" id="hero-meta">&nbsp;</p>
+      <div class="quarantine" id="hero-quarantine" hidden>
+        <p class="q-title" data-t="tq1">If macOS won't open the apps, run this command in Terminal:</p>
+        <div class="q-cmd"><code>xattr -dr com.apple.quarantine "/Applications/UmbraStream Server.app" "/Applications/UmbraStream Player.app"</code><button type="button" class="q-copy" data-t="tqc1">Copy</button></div>
+      </div>
 
       <div class="preview" aria-hidden="true">
         <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="logo"><img src="/umbra.svg" alt="">UmbraStream</span><span class="tabs"><b>Home</b><span>Movies</span><span>Shows</span><span>Music</span></span></div>
@@ -239,6 +252,10 @@ footer .links { display: flex; gap: 22px; margin-left: auto; } footer a:hover { 
             <p id="os-text"></p>
             <div class="actions" id="os-actions"></div>
             <p class="note" id="os-note"></p>
+            <div class="quarantine" id="panel-quarantine" hidden>
+        <p class="q-title" data-t="tq2">If macOS won't open the apps, run this command in Terminal:</p>
+        <div class="q-cmd"><code>xattr -dr com.apple.quarantine "/Applications/UmbraStream Server.app" "/Applications/UmbraStream Player.app"</code><button type="button" class="q-copy" data-t="tqc2">Copy</button></div>
+      </div>
           </div>
           <dl class="specs" id="specs"></dl>
         </div>
