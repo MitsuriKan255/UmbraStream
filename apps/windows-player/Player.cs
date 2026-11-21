@@ -31,9 +31,25 @@ internal static class Paths
     public static readonly string State = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NovaStream Player");
     public static string Settings => Path.Combine(State, "settings.json");
     public static string Notified => Path.Combine(State, "update-notified.txt");
+    private static string Volume => Path.Combine(State, "volume.txt");
+
+    public static double ReadVolume()
+    {
+        try { return double.TryParse(File.ReadAllText(Volume), System.Globalization.CultureInfo.InvariantCulture, out var value) ? Math.Clamp(value, 0, 100) : 100; }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return 100; }
+    }
+
+    public static void SaveVolume(double value)
+    {
+        try { File.WriteAllText(Volume, value.ToString(System.Globalization.CultureInfo.InvariantCulture)); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+    }
 }
 
-internal sealed record PlayerSettings(string? Server = null);
+internal sealed record SavedServer(string Url, string Name);
+
+/// Server es el último servidor usado; Servers, los servidores a los que se ha conectado la app, del más reciente al más antiguo.
+internal sealed record PlayerSettings(string? Server = null, List<SavedServer>? Servers = null);
 
 // novastream-player://connect?server=http://127.0.0.1:4330/ lo usa NovaStream Server para abrir el reproductor.
 internal static class UrlScheme
@@ -76,7 +92,7 @@ internal static class ServerAddress
         return ports.Select(port => new UriBuilder(parsed.Scheme, parsed.Host, port ?? -1, "/").Uri).ToList();
     }
 
-    public static async Task<Uri> Check(string text)
+    public static async Task<(Uri Url, string? Name)> Check(string text)
     {
         var options = Candidates(text);
         if (options.Count == 0) throw new InvalidOperationException("Escribe una dirección válida, por ejemplo 192.168.1.20:4330.");
@@ -90,7 +106,8 @@ internal static class ServerAddress
                 lastStatus = (int)response.StatusCode;
                 if (!response.IsSuccessStatusCode) continue;
                 var body = await response.Content.ReadFromJsonAsync<JsonObject>();
-                if (body?["service"]?.GetValue<string>() == "novastream") return server;
+                if (body?["service"]?.GetValue<string>() == "novastream")
+                    return (server, body["name"] is JsonValue name && name.TryGetValue<string>(out var label) ? label.Length > 80 ? label[..80] : label : null);
             }
             catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException) { }
         }
@@ -113,6 +130,26 @@ internal sealed class PlayerWindow : Form
     private (string Address, string Error)? pendingConnect;
     private FormWindowState windowState;
     private FormBorderStyle borderStyle;
+    private NativePlayerView? nativePlayer;
+    private readonly bool mpvAvailable = Mpv.Available;
+
+    // «Cambiar servidor» en el menú de la cuenta de la web: vuelve a la pantalla de conexión sin cerrar la sesión.
+    private const string AppBridge = """
+        (() => {
+          if (window.novaApp || !window.chrome?.webview || location.protocol === 'data:' || location.protocol === 'about:') return;
+          window.novaApp = Object.freeze({ changeServer: () => window.chrome.webview.postMessage({ novaApp: 'changeServer' }) });
+        })();
+        """;
+
+    // La web del servidor usa este puente para abrir los vídeos en mpv. Sin libmpv no se anuncia y la web usa su reproductor.
+    private const string PlayerBridge = """
+        (() => {
+          if (window.novaNative || !window.chrome?.webview || location.protocol === 'data:' || location.protocol === 'about:') return;
+          const post = message => window.chrome.webview.postMessage({ novaNative: message });
+          window.novaNative = Object.freeze({ version: 1, engine: 'mpv', platform: 'Windows',
+            play: request => post({ type: 'play', request: JSON.stringify(request) }), stop: keep => post({ type: 'stop', keep: Boolean(keep) }) });
+        })();
+        """;
 
     public PlayerWindow(Uri? requested)
     {
@@ -163,6 +200,7 @@ internal sealed class PlayerWindow : Form
         var help = new ToolStripMenuItem("Ayuda");
         updateItem.Click += async (_, _) => await CheckForUpdates();
         help.DropDownItems.AddRange([updateItem,
+            Item("Licencias de terceros", Keys.None, ShowLicenses),
             Item("Acerca de NovaStream Player", Keys.None, () => MessageBox.Show("NovaStream Player " + PlayerUpdater.CurrentVersion, "NovaStream Player"))]);
         menu.Items.AddRange([serverMenu, view, help]);
     }
@@ -187,11 +225,13 @@ internal sealed class PlayerWindow : Form
         core.Settings.AreDevToolsEnabled = false;
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.UserAgent += " NovaStreamPlayer/" + PlayerUpdater.CurrentVersion;
-        core.WebMessageReceived += async (_, e) => await Connect(e.TryGetWebMessageAsString());
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(AppBridge);
+        if (mpvAvailable) await core.AddScriptToExecuteOnDocumentCreatedAsync(PlayerBridge);
+        core.WebMessageReceived += async (_, e) => await OnWebMessage(e);
         core.NavigationStarting += OnNavigationStarting;
         core.NavigationCompleted += OnNavigationCompleted;
         core.NewWindowRequested += OnNewWindowRequested;
-        core.ContainsFullScreenElementChanged += (_, _) => SetFullScreen(core.ContainsFullScreenElement);
+        core.ContainsFullScreenElementChanged += (_, _) => { if (nativePlayer?.Visible != true) SetFullScreen(core.ContainsFullScreenElement); };
         core.DocumentTitleChanged += (_, _) => Text = server is null ? "NovaStream Player" : "NovaStream · " + server.Host;
 
         var saved = ReadSettings().Server;
@@ -212,11 +252,38 @@ internal sealed class PlayerWindow : Form
         catch (Exception error) when (error is IOException or JsonException or UnauthorizedAccessException) { return new(); }
     }
 
-    private void OpenServer(Uri target)
+    private static void WriteSettings(PlayerSettings settings)
+    {
+        try { File.WriteAllText(Paths.Settings, JsonSerializer.Serialize(settings)); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+    }
+
+    private static void Remember(Uri target, string? name)
+    {
+        var settings = ReadSettings();
+        var list = settings.Servers ?? [];
+        var previous = list.FirstOrDefault(item => item.Url == target.AbsoluteUri)?.Name;
+        list = [new SavedServer(target.AbsoluteUri, name ?? previous ?? "NovaStream"), .. list.Where(item => item.Url != target.AbsoluteUri).Take(19)];
+        WriteSettings(settings with { Server = target.AbsoluteUri, Servers = list });
+    }
+
+    private static void Forget(string url)
+    {
+        var settings = ReadSettings();
+        WriteSettings(settings with { Servers = (settings.Servers ?? []).Where(item => item.Url != url).ToList(), Server = settings.Server == url ? null : settings.Server });
+    }
+
+    private void OpenServer(Uri target, string? name = null)
     {
         server = target;
-        try { File.WriteAllText(Paths.Settings, JsonSerializer.Serialize(new PlayerSettings(target.AbsoluteUri))); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        Remember(target, name);
+        if (name is null)
+            // Servidores guardados antes de que existiera la lista: se pregunta el nombre en segundo plano.
+            _ = Task.Run(async () =>
+            {
+                try { var found = await ServerAddress.Check(target.AbsoluteUri); if (found.Url == target) BeginInvoke(() => { if (server == target) Remember(target, found.Name); }); }
+                catch (Exception error) when (error is InvalidOperationException or HttpRequestException) { }
+            });
         Text = "NovaStream · " + target.Host;
         web.CoreWebView2.Navigate(target.AbsoluteUri);
     }
@@ -224,6 +291,7 @@ internal sealed class PlayerWindow : Form
     private void ShowConnect(string error = "")
     {
         server = null;
+        nativePlayer?.Stop();
         Text = "NovaStream Player";
         var saved = ReadSettings().Server;
         var address = saved is not null && Uri.TryCreate(saved, UriKind.Absolute, out var uri) ? uri.Authority : "";
@@ -233,10 +301,63 @@ internal sealed class PlayerWindow : Form
         web.CoreWebView2.NavigateToString(reader.ReadToEnd());
     }
 
+    private async Task OnWebMessage(CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        JsonObject? body = null;
+        try { body = JsonNode.Parse(e.WebMessageAsJson) as JsonObject; } catch (JsonException) { }
+        if (body is null) { await Connect(e.TryGetWebMessageAsString()); return; }
+        if (!Uri.TryCreate(e.Source, UriKind.Absolute, out var source) || !SameServer(source)) return;
+        if (body["novaApp"]?.ToString() == "changeServer") { nativePlayer?.Stop(); ShowConnect(); return; }
+        if (body["novaNative"] is JsonObject message && mpvAvailable) await NativeMessage(message);
+    }
+
+    private async Task NativeMessage(JsonObject message)
+    {
+        var type = message["type"]?.ToString();
+        if (type == "stop")
+        {
+            if (message["keep"] is JsonValue keep && keep.TryGetValue<bool>(out var wait) && wait) nativePlayer?.Wait(); else nativePlayer?.Stop();
+            return;
+        }
+        if (type != "play" || message["request"]?.ToString() is not { } json || NativeRequest.Parse(json, SameServer) is not { } request) return;
+        // mpv descarga el archivo directamente del servidor con la sesión de la web.
+        var cookies = await web.CoreWebView2.CookieManager.GetCookiesAsync(request.Url.AbsoluteUri);
+        var header = string.Join("; ", cookies.Where(cookie => !cookie.Value.Contains(',')).Select(cookie => cookie.Name + "=" + cookie.Value));
+        if (NativeView() is { } player && !player.Play(request, header))
+            await Dispatch(new() { ["type"] = "error", ["id"] = request.Id, ["position"] = request.Start, ["message"] = "mpv no está disponible" });
+    }
+
+    private NativePlayerView? NativeView()
+    {
+        if (nativePlayer is not null) return nativePlayer;
+        nativePlayer = new NativePlayerView { Visible = false };
+        nativePlayer.Send += async data => await Dispatch(data);
+        nativePlayer.IsFullScreen = () => FormBorderStyle == FormBorderStyle.None;
+        nativePlayer.ToggleFullScreen = () => SetFullScreen(FormBorderStyle != FormBorderStyle.None);
+        Controls.Add(nativePlayer);
+        nativePlayer.BringToFront();
+        return nativePlayer;
+    }
+
+    private async Task Dispatch(Dictionary<string, object?> data)
+    {
+        if (web.CoreWebView2 is null) return;
+        await web.CoreWebView2.ExecuteScriptAsync("window.dispatchEvent(new CustomEvent('nova-native', { detail: " + JsonSerializer.Serialize(data) + " }))");
+    }
+
+    private void ShowLicenses()
+    {
+        var form = new Form { Text = "Licencias de terceros", ClientSize = new Size(760, 560), StartPosition = FormStartPosition.CenterParent, Icon = Icon };
+        form.Controls.Add(new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill,
+            Font = new Font("Consolas", 9.5f), Text = NativePlayerView.Licenses().ReplaceLineEndings() });
+        form.ShowDialog(this);
+    }
+
     private async Task Connect(string text)
     {
         if (server is not null) return;
-        try { OpenServer(await ServerAddress.Check(text)); }
+        if (text.StartsWith("nova-forget:")) { Forget(text["nova-forget:".Length..]); return; }
+        try { var found = await ServerAddress.Check(text); OpenServer(found.Url, found.Name); }
         catch (InvalidOperationException error) { await web.CoreWebView2.ExecuteScriptAsync("novaFailed(" + JsonSerializer.Serialize(error.Message) + ")"); }
     }
 
@@ -254,7 +375,10 @@ internal sealed class PlayerWindow : Form
         if (server is null && pendingConnect is { } connect)
         {
             pendingConnect = null;
-            await web.CoreWebView2.ExecuteScriptAsync("novaPrepare(" + JsonSerializer.Serialize(connect.Address) + ", " + JsonSerializer.Serialize(connect.Error) + ")");
+            var settings = ReadSettings();
+            var servers = (settings.Servers ?? []).Select(item => Uri.TryCreate(item.Url, UriKind.Absolute, out var uri)
+                ? new { url = item.Url, name = item.Name, address = uri.Authority, current = item.Url == settings.Server } : null).Where(item => item is not null);
+            await web.CoreWebView2.ExecuteScriptAsync("novaPrepare(" + JsonSerializer.Serialize(connect.Address) + ", " + JsonSerializer.Serialize(connect.Error) + ", " + JsonSerializer.Serialize(servers) + ")");
             return;
         }
         if (server is not null && !e.IsSuccess && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
@@ -299,6 +423,7 @@ internal sealed class PlayerWindow : Form
             WindowState = windowState;
             menu.Visible = true;
         }
+        nativePlayer?.FullScreenChanged(enabled);
     }
 
     private static void Open(Uri uri)

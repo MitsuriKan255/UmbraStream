@@ -7,7 +7,9 @@ Es la app para ver tu biblioteca de NovaStream desde otro Mac sin usar el navega
 2. Ábrela y escribe la dirección del servidor, por ejemplo 192.168.1.20:4330. La encontrarás en el servidor, en Administración → General → Acceso desde la red local.
 3. Inicia sesión con tu usuario y contraseña de NovaStream. La app recuerda el servidor y la sesión.
 
-Para conectarte a otro servidor, usa el menú Servidor → Cambiar de servidor (⌘⇧K). Si macOS pregunta si permites el acceso a la red local, acéptalo.
+Para conectarte a otro servidor, usa «Cambiar servidor» en el menú de tu cuenta o Servidor → Cambiar de servidor (⌘⇧K). Verás la lista de servidores en los que has entrado, con su nombre; tus sesiones se conservan. Si macOS pregunta si permites el acceso a la red local, acéptalo.
+
+Los vídeos se reproducen con el reproductor nativo de la app (mpv con decodificación por hardware VideoToolbox): abre el archivo original sin convertirlo, con todas sus pistas de audio y subtítulos. El progreso se guarda en el servidor como siempre. Atajos: espacio pausa, ← → retroceden o avanzan 10 s, ↑ ↓ cambian el volumen, F pone la pantalla completa y Esc vuelve a la ficha. Las licencias de mpv y FFmpeg están en NovaStream Player.app/Contents/Resources/Licencias.
 
 En el Mac donde está el servidor, la opción «Abrir como app» del menú de NovaStream abre directamente esta app si está instalada.
 

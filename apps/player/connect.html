@@ -23,6 +23,21 @@
   button:disabled { opacity: .6; cursor: progress; }
   small { color: var(--muted); font-weight: 400; }
   #error { min-height: 1.5em; margin: 0; color: var(--error); }
+  #servers { display: grid; gap: 10px; }
+  #servers[hidden], #toggle[hidden], form[hidden] { display: none; }
+  #list { display: grid; gap: 8px; }
+  #servers h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .server { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; padding: 10px 10px 10px 12px;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--field); }
+  .server:hover, .server:focus-within { border-color: var(--lime); }
+  .server .pick { display: contents; color: inherit; background: none; padding: 0; text-align: left; font-weight: 400; }
+  .server .badge { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #1b2013; color: var(--lime);
+    font-weight: 700; font-size: 18px; font-style: normal; }
+  .server strong { display: block; font-weight: 650; }
+  .server span { color: var(--muted); font-size: 13px; }
+  .server .forget { width: 32px; height: 32px; padding: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; }
+  .server .forget:hover { background: #1f2418; color: #fff; }
+  #toggle { background: transparent; color: var(--lime); border: 1px solid var(--line); }
 </style>
 </head>
 <body>
@@ -37,6 +52,11 @@
     <h1>Conéctate a tu servidor</h1>
     <p>Escribe la dirección del servidor de NovaStream. Después iniciarás sesión con tu usuario y contraseña.</p>
   </header>
+  <section id="servers" hidden aria-label="Servidores guardados">
+    <h2>Tus servidores</h2>
+    <div id="list"></div>
+  </section>
+  <button id="toggle" type="button" hidden>Añadir otro servidor</button>
   <form id="connect">
     <label>Dirección del servidor
       <input id="address" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="192.168.1.20:4330" required autofocus>
@@ -51,7 +71,65 @@
   const address = document.getElementById('address');
   const error = document.getElementById('error');
   const submit = document.getElementById('submit');
-  window.novaPrepare = (value, message) => {
+  const servers = document.getElementById('servers');
+  const list = document.getElementById('list');
+  const toggle = document.getElementById('toggle');
+  const title = document.querySelector('h1');
+  const intro = document.querySelector('header p');
+  // macOS (WebKit) y Windows (WebView2) reciben los mensajes por canales distintos.
+  const send = text => {
+    if (window.webkit?.messageHandlers?.connect) window.webkit.messageHandlers.connect.postMessage(text);
+    else window.chrome?.webview?.postMessage(text);
+  };
+  // Servidores guardados por la app: [{ url, name, address, current }].
+  function showServers(saved) {
+    list.replaceChildren();
+    for (const server of saved || []) {
+      const row = document.createElement('div');
+      row.className = 'server';
+      const pick = document.createElement('button');
+      pick.type = 'button';
+      pick.className = 'pick';
+      const badge = document.createElement('i');
+      badge.className = 'badge';
+      badge.textContent = (server.name || 'N').trim().charAt(0).toUpperCase();
+      const text = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = server.name || 'NovaStream';
+      const where = document.createElement('span');
+      where.textContent = server.address + (server.current ? ' · último usado' : '');
+      text.append(name, where);
+      pick.append(badge, text);
+      pick.addEventListener('click', () => {
+        error.textContent = '';
+        address.value = server.address;
+        where.textContent = server.address + ' · conectando…';
+        list.querySelectorAll('button').forEach(button => { button.disabled = true; });
+        send(server.url);
+      });
+      const forget = document.createElement('button');
+      forget.type = 'button';
+      forget.className = 'forget';
+      forget.title = 'Olvidar este servidor';
+      forget.setAttribute('aria-label', 'Olvidar ' + (server.name || server.address));
+      forget.textContent = '×';
+      forget.addEventListener('click', () => { send('nova-forget:' + server.url); row.remove(); if (!list.children.length) showServers([]); });
+      row.append(pick, forget);
+      list.append(row);
+    }
+    const any = list.children.length > 0;
+    servers.hidden = !any;
+    toggle.hidden = !any;
+    form.hidden = any;
+    title.textContent = any ? 'Elige un servidor' : 'Conéctate a tu servidor';
+    intro.textContent = any ? 'Tus sesiones se conservan: al volver a un servidor no tendrás que iniciar sesión de nuevo.'
+      : 'Escribe la dirección del servidor de NovaStream. Después iniciarás sesión con tu usuario y contraseña.';
+  }
+  toggle.addEventListener('click', () => { form.hidden = false; toggle.hidden = true; address.value = ''; address.focus(); });
+  window.novaPrepare = (value, message, saved) => {
+    showServers(saved);
+    if (message) form.hidden = false, toggle.hidden = true;
+    list.querySelectorAll('button').forEach(button => { button.disabled = false; });
     address.value = value || '';
     error.textContent = message || '';
     submit.disabled = false;
@@ -60,6 +138,9 @@
     address.select();
   };
   window.novaFailed = message => {
+    form.hidden = false;
+    toggle.hidden = true;
+    list.querySelectorAll('button').forEach(button => { button.disabled = false; });
     error.textContent = message;
     submit.disabled = false;
     submit.textContent = 'Reintentar';
@@ -69,9 +150,7 @@
     error.textContent = '';
     submit.disabled = true;
     submit.textContent = 'Conectando…';
-    // macOS (WebKit) y Windows (WebView2) reciben la dirección por canales distintos.
-    if (window.webkit?.messageHandlers?.connect) window.webkit.messageHandlers.connect.postMessage(address.value.trim());
-    else window.chrome?.webview?.postMessage(address.value.trim());
+    send(address.value.trim());
   });
 </script>
 </body>

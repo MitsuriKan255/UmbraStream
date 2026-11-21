@@ -19,6 +19,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { selectUpdate } from './update.mjs';
+import { bundledFile, checkLicense, checkMacLibmpv, licenseFiles, prepareLibmpv, sha256 as fileSha256 } from './libmpv.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const installer = resolve(root, '..', 'NovaInstaller');
@@ -191,12 +192,17 @@ async function buildAll(version, stage) {
   await exec('npm', ['run', 'build']);
   if (!flag('--skip-tests')) {
     step('Pruebas');
-    await exec(process.execPath, ['--test', 'scripts/update.test.mjs']);
+    await exec(process.execPath, ['--test', 'scripts/update.test.mjs', 'scripts/libmpv.test.mjs']);
     await exec('npm', ['test']);
   }
 
   step('Descargando Node.js ' + nodeVersion + ', motores de Prisma y SDK de .NET');
   await prepareDownloads(join(stage, 'download'));
+
+  // libmpv para el reproductor nativo de NovaStream Player: arm64 en Mac y x64 en Windows, compilaciones LGPL con suma SHA-256 fijada.
+  step('Descargando y verificando libmpv');
+  const mpv = await prepareLibmpv(join(stage, 'libmpv'));
+  console.log('  ✓ ' + Object.keys(mpv.mac.sums).length + ' bibliotecas para Mac (arm64) y libmpv-2.dll para Windows (x64), compilaciones LGPL');
 
   step('Instalando las dependencias del servidor para cada plataforma');
   await exec(process.execPath, ['scripts/portable-deps.mjs', stage]);
@@ -217,7 +223,7 @@ async function buildAll(version, stage) {
 
   step('Compilando NovaStream Player para Windows');
   await dotnet(stage, ['publish', 'apps/windows-player/NovaStreamPlayer.csproj', '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
-    '-p:DebugType=none', '-o', join(stage, 'dotnet-player'), '--nologo']);
+    '-p:DebugType=none', '-p:MpvDll=' + join(mpv.windows.folder, 'libmpv-2.dll'), '-o', join(stage, 'dotnet-player'), '--nologo']);
   await mkdir(join(stage, 'winplayer'), { recursive: true });
   await copyFile(join(stage, 'dotnet-player', 'NovaStream Player.exe'), join(stage, 'winplayer', 'NovaStream Player.exe'));
 
@@ -226,7 +232,8 @@ async function buildAll(version, stage) {
   await exec('sh', ['scripts/build-macos.sh'], { env: { NOVA_MAC_RUNTIME_DIR: join(stage, 'mac-runtime'), NOVA_MAC_APP_OUTPUT: join(stage, 'mac', 'NovaStream.app') } });
 
   step('Compilando NovaStream Player');
-  await exec('sh', ['scripts/build-player.sh'], { env: { NOVA_PLAYER_OUTPUT: join(stage, 'player', 'NovaStream Player.app') } });
+  await exec('sh', ['scripts/build-player.sh'], { env: { NOVA_PLAYER_OUTPUT: join(stage, 'player', 'NovaStream Player.app'), NOVA_LIBMPV_DIR: mpv.mac.folder } });
+  return mpv;
 }
 
 function dotnet(stage, list) {
@@ -248,6 +255,8 @@ async function packageAll(version, stage, output) {
       await cp(join(stage, 'windows', 'runtime'), join(folder, 'runtime'), { recursive: true });
     } else if (edition.key === 'winplayer') {
       await cp(join(stage, 'winplayer', 'NovaStream Player.exe'), join(folder, 'NovaStream Player.exe'));
+      await mkdir(join(folder, 'Licencias'));
+      for (const name of licenseFiles) await copyFile(join(root, 'apps', 'player', 'licenses', name), join(folder, 'Licencias', name));
     } else {
       await exec('/usr/bin/ditto', [join(stage, edition.key, edition.app), join(folder, edition.app)]);
     }
@@ -318,7 +327,36 @@ async function smoke(runtime, label) {
   }
 }
 
-async function verify(version, zips) {
+/** Comprueba que el Player lleva libmpv sin cambios (SHA-256), con su arquitectura y sus licencias. */
+async function verifyLibmpv(edition, out, mpv) {
+  if (edition.key === 'player') {
+    const app = join(out, edition.app, 'Contents');
+    const frameworks = join(app, 'Frameworks');
+    const bundled = (await readdir(frameworks)).filter(name => name.endsWith('.dylib')).sort();
+    if (bundled.join() !== Object.keys(mpv.mac.sums).sort().join()) throw new Error(edition.asset + ': las bibliotecas de libmpv no coinciden con las verificadas.');
+    for (const name of bundled) {
+      if (await fileSha256(join(frameworks, name)) !== mpv.mac.sums[name]) throw new Error(edition.asset + ': ' + name + ' no coincide con su suma SHA-256.');
+    }
+    await checkMacLibmpv(frameworks);
+    for (const name of licenseFiles) await access(join(app, 'Resources', 'Licencias', name));
+    const linked = await exec('/usr/bin/otool', ['-l', join(app, 'MacOS', 'NovaStreamPlayer')], { capture: true });
+    if (!linked.includes('@executable_path/../Frameworks')) throw new Error(edition.asset + ': el ejecutable no busca libmpv en Contents/Frameworks.');
+    console.log('  ✓ libmpv arm64 · ' + bundled.length + ' bibliotecas con SHA-256 verificada · LGPL con sus licencias');
+  } else {
+    const dll = await bundledFile(join(out, 'NovaStream Player.exe'), 'libmpv-2.dll');
+    if (!dll) throw new Error(edition.asset + ': NovaStream Player.exe no incluye libmpv-2.dll.');
+    const hash = createHash('sha256').update(dll).digest('hex');
+    if (hash !== mpv.windows.sums['libmpv-2.dll']) throw new Error(edition.asset + ': libmpv-2.dll no coincide con su suma SHA-256.');
+    const copy = join(out, 'libmpv-2.dll');
+    await writeFile(copy, dll);
+    if (!await checkLicense(copy)) throw new Error(edition.asset + ': libmpv-2.dll no es una compilación LGPL.');
+    await rm(copy);
+    for (const name of licenseFiles) await access(join(out, 'Licencias', name));
+    console.log('  ✓ libmpv-2.dll x64 incluida con SHA-256 verificada · LGPL con sus licencias');
+  }
+}
+
+async function verify(version, zips, mpv) {
   step('Verificando los ZIP');
   for (const { edition, zip } of zips) {
     const out = await mkdtemp(join(cache, 'verify-'));
@@ -329,8 +367,10 @@ async function verify(version, zips) {
       if (listing.some(path => path.startsWith('__MACOSX') || path.split('/').some(part => part.startsWith('._')))) throw new Error(zip + ' contiene metadatos de macOS');
       let runtime;
       if (edition.key === 'winplayer') {
-        for (const path of listing) if (!['NovaStream Player.exe', 'LICENSE', 'LEEME.txt'].includes(path)) throw new Error('Ruta inesperada en el ZIP del Player de Windows: ' + path);
-        if ((await stat(join(out, 'NovaStream Player.exe'))).size < 10 * 1048576) throw new Error('NovaStream Player.exe está incompleto.');
+        const allowed = ['NovaStream Player.exe', 'LICENSE', 'LEEME.txt', 'Licencias/', ...licenseFiles.map(name => 'Licencias/' + name)];
+        for (const path of listing) if (!allowed.includes(path)) throw new Error('Ruta inesperada en el ZIP del Player de Windows: ' + path);
+        if ((await stat(join(out, 'NovaStream Player.exe'))).size < 30 * 1048576) throw new Error('NovaStream Player.exe está incompleto.');
+        await verifyLibmpv(edition, out, mpv);
         console.log('  ✓ ' + zip.split('/').at(-1));
         continue;
       }
@@ -355,6 +395,7 @@ async function verify(version, zips) {
           await access(join(app, 'Contents', 'Resources', 'connect.html'));
           const schemes = await exec('/usr/libexec/PlistBuddy', ['-c', 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0', join(app, 'Contents', 'Info.plist')], { capture: true });
           if (schemes.trim() !== 'novastream-player') throw new Error(edition.asset + ': falta el enlace novastream-player://');
+          await verifyLibmpv(edition, out, mpv);
           console.log('  ✓ ' + zip.split('/').at(-1));
           continue;
         }
@@ -477,9 +518,9 @@ try {
     const output = checking ? join(cache, 'check-v' + version) : join(installer, 'Releases', 'v' + version);
     await rm(stage, { recursive: true, force: true });
     await mkdir(stage, { recursive: true });
-    await buildAll(version, stage);
+    const mpv = await buildAll(version, stage);
     const { zips, installers } = await packageAll(version, stage, output);
-    await verify(version, zips);
+    await verify(version, zips, mpv);
     await verifyInstallers(version, installers, zips);
     if (checking) {
       for (const { zip } of zips) console.log('  ' + zip.split('/').at(-1) + ' · ' + Math.round((await stat(zip)).size / 1048576) + ' MB');

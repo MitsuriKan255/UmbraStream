@@ -49,7 +49,27 @@ enum ServerAddress {
         }
     }
 
-    static func check(_ text: String) async throws -> URL {
+    /// Servidores a los que se ha conectado la app, del más reciente al más antiguo, con el nombre que indica cada uno.
+    static var known: [(url: URL, name: String)] {
+        (UserDefaults.standard.array(forKey: "NovaServers") as? [[String: String]] ?? []).compactMap { entry in
+            guard let text = entry["url"], let url = URL(string: text) else { return nil }
+            return (url, entry["name"] ?? "NovaStream")
+        }
+    }
+
+    static func remember(_ url: URL, name: String?) {
+        var list = known.filter { $0.url != url }
+        let previous = known.first { $0.url == url }?.name
+        list.insert((url, name ?? previous ?? "NovaStream"), at: 0)
+        UserDefaults.standard.set(list.prefix(20).map { ["url": $0.url.absoluteString, "name": $0.name] }, forKey: "NovaServers")
+    }
+
+    static func forget(_ url: URL) {
+        UserDefaults.standard.set(known.filter { $0.url != url }.map { ["url": $0.url.absoluteString, "name": $0.name] }, forKey: "NovaServers")
+        if saved == url { saved = nil }
+    }
+
+    static func check(_ text: String) async throws -> (url: URL, name: String?) {
         let options = candidates(for: text)
         if options.isEmpty { throw Problem.message("Escribe una dirección válida, por ejemplo 192.168.1.20:4330.") }
         var lastStatus: Int?
@@ -61,7 +81,7 @@ enum ServerAddress {
                 let status = (response as? HTTPURLResponse)?.statusCode ?? 0
                 if status == 200, let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                    body["service"] as? String == "novastream" {
-                    return base
+                    return (base, (body["name"] as? String).map { String($0.prefix(80)) })
                 }
                 lastStatus = status
             } catch { continue }
@@ -87,6 +107,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
     private let updater = PlayerUpdater()
     private var updateItem: NSMenuItem?
     private var updateTimer: Timer?
+    private var nativePlayer: NativePlayerView?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = makeMenu()
@@ -96,6 +117,14 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
         configuration.preferences.isElementFullscreenEnabled = true
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
         configuration.userContentController.add(self, name: "connect")
+        // «Cambiar servidor» en el menú de la cuenta de la web: vuelve a la pantalla de conexión sin cerrar la sesión.
+        configuration.userContentController.add(self, name: "novaApp")
+        configuration.userContentController.addUserScript(WKUserScript(source: Self.appBridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if MpvEngine.available {
+            // La web del servidor usa este puente para abrir los vídeos en mpv. Sin libmpv no se anuncia y la web usa su reproductor.
+            configuration.userContentController.add(self, name: "novaPlayer")
+            configuration.userContentController.addUserScript(WKUserScript(source: Self.bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         configuration.applicationNameForUserAgent = "NovaStreamPlayer/" + PlayerUpdater.currentVersion
 
         webView = WKWebView(frame: .zero, configuration: configuration)
@@ -113,7 +142,12 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
         window.appearance = NSAppearance(named: .darkAqua)
         window.collectionBehavior = [.fullScreenPrimary]
         window.minSize = NSSize(width: 720, height: 480)
-        window.contentView = webView
+        let container = NSView()
+        container.wantsLayer = true
+        webView.frame = container.bounds
+        webView.autoresizingMask = [.width, .height]
+        container.addSubview(webView)
+        window.contentView = container
         window.delegate = self
         window.center()
         window.setFrameAutosaveName("NovaStreamPlayer")
@@ -143,9 +177,14 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
         return ServerAddress.candidates(for: arguments[index + 1]).first
     }
 
-    private func open(_ base: URL) {
+    private func open(_ base: URL, name: String? = nil) {
         server = base
         ServerAddress.saved = base
+        ServerAddress.remember(base, name: name)
+        if name == nil {
+            // Servidores guardados antes de que existiera la lista: se pregunta el nombre en segundo plano.
+            Task { if let found = try? await ServerAddress.check(base.absoluteString), found.url == base, server == base { ServerAddress.remember(base, name: found.name) } }
+        }
         window.title = "NovaStream · " + (base.host ?? "")
         webView.load(URLRequest(url: base))
     }
@@ -156,18 +195,86 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
         guard let page = Bundle.main.url(forResource: "connect", withExtension: "html") else { return }
         let address = ServerAddress.saved.map { [$0.host, $0.port.map(String.init)].compactMap { $0 }.joined(separator: ":") } ?? ""
         pendingConnectMessage = (address, error)
+        nativePlayer?.stop()
         webView.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
     }
 
     private var pendingConnectMessage: (String, String?)?
 
-    // Recibe la dirección escrita en la pantalla de conexión.
+    private static let appBridge = """
+    (() => {
+      if (window.novaApp || location.protocol === 'file:') return;
+      window.novaApp = Object.freeze({ changeServer: () => window.webkit.messageHandlers.novaApp.postMessage('changeServer') });
+    })();
+    """
+
+    private static let bridge = """
+    (() => {
+      if (window.novaNative || location.protocol === 'file:') return;
+      const post = message => window.webkit.messageHandlers.novaPlayer.postMessage(message);
+      window.novaNative = Object.freeze({ version: 1, engine: 'mpv', platform: 'Mac',
+        play: request => post({ type: 'play', request: JSON.stringify(request) }), stop: keep => post({ type: 'stop', keep: Boolean(keep) }) });
+    })();
+    """
+
+    // Recibe la dirección escrita en la pantalla de conexión y las peticiones del reproductor nativo.
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "novaPlayer" { return nativeMessage(message) }
+        if message.name == "novaApp" {
+            guard message.webView === webView, message.frameInfo.isMainFrame, let page = webView.url, sameServer(page),
+                  message.body as? String == "changeServer" else { return }
+            nativePlayer?.stop()
+            return showConnect()
+        }
         guard message.name == "connect", let text = message.body as? String, webView.url?.isFileURL == true else { return }
+        if text.hasPrefix("nova-forget:") {
+            if let url = URL(string: String(text.dropFirst(12))) { ServerAddress.forget(url) }
+            return
+        }
         Task {
-            do { open(try await ServerAddress.check(text)) }
+            do { let found = try await ServerAddress.check(text); open(found.url, name: found.name) }
             catch { _ = try? await webView.evaluateJavaScript("novaFailed(" + Self.jsString(error.localizedDescription) + ")") }
         }
+    }
+
+    // MARK: Reproductor nativo
+
+    private func nativeMessage(_ message: WKScriptMessage) {
+        guard message.webView === webView, message.frameInfo.isMainFrame, let page = webView.url, sameServer(page),
+              let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        if type == "stop" {
+            if body["keep"] as? Bool == true { nativePlayer?.wait() } else { nativePlayer?.stop() }
+            return
+        }
+        guard type == "play", let text = body["request"] as? String,
+              let request = NativeRequest(json: text, allowed: { [weak self] in self?.sameServer($0) ?? false }) else { return }
+        Task {
+            // mpv descarga el archivo directamente del servidor con la sesión de la web.
+            let cookies = await webView.configuration.websiteDataStore.httpCookieStore.allCookies()
+            let header = HTTPCookie.requestHeaderFields(with: cookies.filter { cookie in
+                guard let host = request.url.host?.lowercased() else { return false }
+                let domain = cookie.domain.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+                return (host == domain || host.hasSuffix("." + domain)) && !cookie.value.contains(",")
+            })["Cookie"] ?? ""
+            guard let player = nativePlayerView() else { return }
+            player.isHidden = false
+            player.play(request, cookies: header)
+        }
+    }
+
+    private func nativePlayerView() -> NativePlayerView? {
+        if let nativePlayer { return nativePlayer }
+        guard let container = window.contentView, let player = NativePlayerView(player: container.bounds) else { return nil }
+        player.autoresizingMask = [.width, .height]
+        player.isHidden = true
+        player.send = { [weak self] event in
+            guard let data = try? JSONSerialization.data(withJSONObject: event), let json = String(data: data, encoding: .utf8) else { return }
+            self?.webView.evaluateJavaScript("window.dispatchEvent(new CustomEvent('nova-native', { detail: " + json + " }))")
+        }
+        player.toggleFullScreen = { [weak self] in self?.window.toggleFullScreen(nil) }
+        container.addSubview(player)
+        nativePlayer = player
+        return player
     }
 
     private static func jsString(_ value: String) -> String {
@@ -180,7 +287,13 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         guard webView.url?.isFileURL == true, let (address, error) = pendingConnectMessage else { return }
         pendingConnectMessage = nil
-        webView.evaluateJavaScript("novaPrepare(" + Self.jsString(address) + ", " + Self.jsString(error ?? "") + ")")
+        let current = ServerAddress.saved
+        let servers = ServerAddress.known.map { entry -> [String: Any] in
+            ["url": entry.url.absoluteString, "name": entry.name, "current": entry.url == current,
+             "address": [entry.url.host, entry.url.port.map(String.init)].compactMap { $0 }.joined(separator: ":")]
+        }
+        let list = (try? JSONSerialization.data(withJSONObject: servers)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        webView.evaluateJavaScript("novaPrepare(" + Self.jsString(address) + ", " + Self.jsString(error ?? "") + ", " + list + ")")
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

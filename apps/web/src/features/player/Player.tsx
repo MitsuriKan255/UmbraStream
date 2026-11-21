@@ -11,6 +11,7 @@ import { PlaybackSetup } from './PlaybackSetup';
 import { PlaybackDiagnostic } from './PlaybackDiagnostic';
 import { Timeline } from './Timeline';
 import { audioTitle, automaticVersion, browserCodecs, captionClass, initialTracks, isDirect, language, playbackLimits, rememberTracks, seriesSelection, sourceLabel, videoNames } from './options';
+import { nativePlayer, nativeRequest, type NativeEvent } from './native';
 
 type Video = HTMLVideoElement & { audioTracks?: { length: number; [key: number]: { label: string; language: string; enabled: boolean } } };
 type Choice = { index: number; label: string };
@@ -55,7 +56,9 @@ function MediaPlayer({ accountId, item, manifest, intent, retry, preferences, au
   const [forceConversion, setForceConversion] = useState(false);
   const [diagnosticRun, setDiagnosticRun] = useState<number>();
   const [statusPath, setStatusPath] = useState<string>();
-  const [startAt, setStartAt] = useState<number | null>(autoplay ? resume : null);
+  const native = useRef(diagnostic || manifest.mime.startsWith('audio/') ? undefined : nativePlayer()).current;
+  const [nativeAt, setNativeAt] = useState<number | null>(null);
+  const [startAt, setStartAt] = useState<number | null>(autoplay && !native ? resume : null);
   const [options, setOptions] = useState(() => initialTracks(accountId, manifest, preferences, series));
   const startingTracks = useRef({ audio: options.audio, subtitle: options.subtitle });
   const [compatible, setCompatible] = useState<TranscodeCodec[]>([]);
@@ -553,6 +556,11 @@ function MediaPlayer({ accountId, item, manifest, intent, retry, preferences, au
     reconnectCount.current = 0;
     setReconnecting(false);
     setError('');
+    if (native) {
+      native.play(nativeRequest(item, manifest, at, options.audio, options.subtitle));
+      setNativeAt(at);
+      return;
+    }
     setStage('connecting');
     setAttempt(0);
     setStartAt(at);
@@ -569,6 +577,81 @@ function MediaPlayer({ accountId, item, manifest, intent, retry, preferences, au
 
   const details = diagnostic ? '/admin/diagnostico' : '/media/' + item.id;
   const next = !diagnostic && item.next ? '/reproducir/' + item.next.id + '?resume=1' : null;
+  const nativeHandoff = useRef(false);
+  const currentOptions = useRef(options);
+  currentOptions.current = options;
+  useEffect(() => { if (autoplay && native) begin(resume); }, []);
+  useEffect(() => {
+    if (!native || nativeAt === null) return;
+    const device = 'NovaStream Player · ' + native.platform;
+    const finish = (duration: number) => Math.max(4, duration * 0.05);
+    let saved = { at: 0, position: -1, paused: true };
+    let closed = false;
+    const save = (position: number, duration: number, done = false, keepalive = false) => {
+      if (position < 1 && !done) return;
+      saved = { ...saved, at: Date.now(), position };
+      return api('/api/me/progress/' + item.id, { method: 'PUT', keepalive, body: {
+        duration: manifest.duration ?? duration, position, completed: done, version: manifest.progressVersion ?? manifest.fileId
+      } }).then(() => setProgressError('')).catch(error => { if (!keepalive) setProgressError(errorText(error)); });
+    };
+    const beat = (position: number, paused: boolean) => void api('/api/me/playback-session', { method: 'PUT', body: {
+      tab: tabConsumer, mediaId: item.id, mode: 'direct', codec: manifest.video ?? undefined, height: manifest.height ?? undefined,
+      reason: 'Reproductor nativo de NovaStream Player (mpv).', paused, position, device } }).catch(() => undefined);
+    const end = () => void api('/api/me/playback-session/' + tabConsumer, { method: 'DELETE', keepalive: true }).catch(() => undefined);
+    const ended = (position: number, duration: number) => Boolean(duration) && position >= duration - finish(duration);
+    const handle = (event: Event) => {
+      const data = (event as CustomEvent<NativeEvent>).detail;
+      if (!data || data.id !== item.id || closed) return;
+      if (data.type === 'progress') {
+        latestTime.current = data.position;
+        beat(data.position, data.paused);
+        if (data.paused !== saved.paused || Math.abs(data.position - saved.position) > 1 && Date.now() - saved.at > 6000) void save(data.position, data.duration);
+        saved.paused = data.paused;
+      } else if (data.type === 'ended' || data.type === 'next') {
+        latestTime.current = data.position;
+        const done = ended(data.position, data.duration);
+        void save(data.position, data.duration, done, true);
+        if (next && (data.type === 'next' || preferences?.autoplay)) {
+          nativeHandoff.current = true;
+          navigate(next + '&auto=1', { replace: data.type === 'ended' });
+        }
+      } else if (data.type === 'closed') {
+        closed = true;
+        void save(data.position, data.duration, ended(data.position, data.duration), true);
+        end();
+        setNativeAt(null);
+        navigate(details);
+      } else if (data.type === 'error') {
+        // Si mpv no puede abrir el archivo se usa el reproductor web desde el mismo punto.
+        closed = true;
+        end();
+        setNativeAt(null);
+        setReason('NovaStream Player no pudo abrir el archivo: ' + data.message);
+        const at = data.position > 1 ? data.position : nativeAt;
+        latestTime.current = at;
+        setStage('connecting');
+        setAttempt(0);
+        setStartAt(at);
+      } else if (data.type === 'tracks') {
+        const previous = currentOptions.current;
+        const selected = { ...previous, audio: data.audio ?? previous.audio, subtitle: data.subtitle };
+        setOptions(selected);
+        setSubtitle(data.subtitle);
+        rememberTracks(accountId, manifest, selected);
+        if (selected.rememberSeries) saveSeries(selected, data.subtitle !== previous.subtitle ? 'subtitle' : 'audio');
+      }
+    };
+    window.addEventListener('nova-native', handle);
+    return () => {
+      window.removeEventListener('nova-native', handle);
+      if (!closed) {
+        // Al pasar al siguiente episodio la posición final ya se guardó con el evento de mpv.
+        if (!nativeHandoff.current) void save(latestTime.current, manifest.duration ?? 0, false, true);
+        end();
+        native.stop(nativeHandoff.current);
+      }
+    };
+  }, [nativeAt]);
   const segment = manifest.chapters.find(chapter => (chapter.segment || chapter.intro) && position >= chapter.start && position < chapter.end - .3);
   const segmentKind = segment?.segment ?? 'intro';
   const segmentAction = (segmentKind === 'intro' ? preferences?.skipIntro : segmentKind === 'recap' ? preferences?.skipRecap : preferences?.skipCredits) ?? 'button';
@@ -628,7 +711,8 @@ function MediaPlayer({ accountId, item, manifest, intent, retry, preferences, au
         {manifest.subtitles.map((track, index) => track.bitmap === undefined && <track id={String(index)} kind="subtitles" label={track.label} key={track.src + ':' + streamOffset} srcLang={track.language} src={track.src + (streamOffset ? '&offset=' + streamOffset : '')}
           onError={() => { if (!captionError.current) { captionError.current = true; setProgressError('No se pudo cargar una pista de subtítulos.'); } }} />)}
       </video>
-      {startAt === null && <PlaybackSetup item={item} manifest={manifest} options={options} change={setOptions}
+      {nativeAt !== null && <div className="player-state" role="status"><strong>Reproduciendo en NovaStream Player</strong></div>}
+      {startAt === null && nativeAt === null && <PlaybackSetup item={item} manifest={manifest} options={options} change={setOptions}
         position={latestTime.current > 3 ? latestTime.current : intent === '0' ? 0 : resume} start={begin} compatible={compatible}
         chooseRemember={!diagnostic && (!preferences || preferences.rememberTracks === 'device')} chooseSeries={Boolean(seriesPath) && !diagnostic}
         diagnostic={diagnostic ? { forceConversion, setForceConversion } : undefined} chooseVersion={chooseVersion} />}
@@ -719,5 +803,5 @@ export function Player({ accountId, preferences, preferencesLoading, canDiagnose
   if (!item.data || !playback.data || preferencesLoading || series.loading || checked !== id) return <main className="player-error"><Skeleton hero /></main>;
   return <main><MediaPlayer key={id + ':' + playback.data.fileId + ':' + diagnostic} diagnostic={diagnostic} seriesPath={seriesPath} series={series.data?.tracks ?? undefined} accountId={accountId} item={item.data} manifest={playback.data} intent={query.get('resume')}
     chooseVersion={file => { const next = new URLSearchParams(query); next.set('version', file); next.delete('auto'); setQuery(next, { replace: true }); }}
-    preferences={preferences} autoplay={Boolean(!diagnostic && preferences?.autoplay && query.get('auto') === '1')} retry={() => location.reload()} /></main>;
+    preferences={preferences} autoplay={Boolean(!diagnostic && (preferences?.autoplay || nativePlayer()) && query.get('auto') === '1')} retry={() => location.reload()} /></main>;
 }

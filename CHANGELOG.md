@@ -1,5 +1,14 @@
 # Cambios de NovaStream
 
+## 0.5.3
+
+- **Reproductor nativo en NovaStream Player (Mac y Windows).** Los vídeos se abren en la propia app con mpv, sin convertir nada en el servidor: reproduce el archivo original con todas sus pistas de audio y subtítulos (también ASS y PGS). Usa la gráfica para decodificar: VideoToolbox en Mac y d3d11va en Windows.
+- Tiene controles propios: barra de progreso, pausa, avanzar y retroceder 10 s, volumen, pistas de audio y subtítulos, siguiente episodio y pantalla completa. Atajos: espacio, ← →, ↑ ↓, F y Esc.
+- El progreso se guarda en el servidor como siempre, así que reanudar y «Continuar viendo» siguen funcionando. Si un archivo no se puede abrir con mpv, se reproduce con el reproductor web desde el mismo punto.
+- **Cambiar servidor** en el menú de tu cuenta (en NovaStream Player), sin cerrar la sesión. Verás la lista de servidores en los que has entrado, con su nombre, y podrás volver a cualquiera sin iniciar sesión de nuevo.
+- Las filas de la página de inicio ya no muestran barras de desplazamiento y las carátulas se ven enteras al pasar el ratón.
+- mpv y FFmpeg se incluyen bajo licencia LGPL; sus licencias están en la app (en Windows, Ayuda → Licencias de terceros).
+
 ## 0.5.2
 
 - **NovaStream Server (Mac):** «Actualizar y reiniciar» ya no deja la app bloqueada. La descarga terminaba, pero la app no llegaba a cerrarse para instalar la versión nueva.

@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, Settings2, UserRound, X } from 'lucide-react';
+import { ArrowLeftRight, ChevronDown, LogOut, Settings2, UserRound, X } from 'lucide-react';
 import { Component, lazy, StrictMode, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -160,6 +160,7 @@ function Shell({ account, update, changeAccount, logout }: { account: User; upda
                 {account.role === 'admin' && <Link to="/admin/panel" onClick={() => setProfile(false)}><NovaIcon name="admin" size={19} /> Panel del servidor</Link>}
                 <Link to="/descargas" onClick={() => setProfile(false)}><Download size={17} /> Descargas</Link>
                 <hr />
+                {window.novaApp?.changeServer && <button onClick={() => { setProfile(false); window.novaApp?.changeServer(); }}><ArrowLeftRight size={17} /> Cambiar servidor</button>}
                 <button onClick={() => { setLogoutError(''); void logout().then(() => rememberOfflineAccount()).catch(error => setLogoutError(errorText(error))); }}><LogOut size={17} /> Cerrar sesión</button>
                 {logoutError && <Message>{logoutError}</Message>}
               </div>}

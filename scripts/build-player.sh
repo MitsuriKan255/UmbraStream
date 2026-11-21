@@ -40,7 +40,15 @@ await writeFile(process.argv[2], record('icns', Buffer.concat(images)));
 JS
 
 /usr/bin/swiftc -O -parse-as-library -swift-version 5 -target arm64-apple-macosx13.0 \
-    -module-cache-path "$work/module-cache" apps/player/Player.swift -o "$contents/MacOS/NovaStreamPlayer"
+    -module-cache-path "$work/module-cache" -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
+    apps/player/Player.swift apps/player/NativePlayer.swift -o "$contents/MacOS/NovaStreamPlayer"
+
+# libmpv (LGPL) para el reproductor nativo. release.mjs la descarga y verifica; sin ella la app usa el reproductor web.
+if [ -n "${NOVA_LIBMPV_DIR:-}" ]; then
+    mkdir -p "$contents/Frameworks" "$contents/Resources/Licencias"
+    cp "$NOVA_LIBMPV_DIR"/*.dylib "$contents/Frameworks/"
+    cp apps/player/licenses/* "$contents/Resources/Licencias/"
+fi
 /usr/bin/codesign --force --sign - "$work/NovaStream Player.app"
 /usr/bin/codesign --verify --deep --strict "$work/NovaStream Player.app"
 rm -rf "$bundle"

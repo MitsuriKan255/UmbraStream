@@ -11,7 +11,7 @@
     <ApplicationIcon>../windows/NovaStream.ico</ApplicationIcon>
     <AssemblyName>Instalar NovaStream</AssemblyName>
     <RootNamespace>NovaStreamSetup</RootNamespace>
-    <Version>0.5.2</Version>
+    <Version>0.5.3</Version>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>

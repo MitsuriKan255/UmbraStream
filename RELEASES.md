@@ -2,6 +2,15 @@
 
 English notes for each version. They are published as the description of each release in NovaStream-Downloads.
 
+## 0.5.3
+
+- **Native player in NovaStream Player (Mac and Windows).** Videos open inside the app with mpv, with no conversion on the server: it plays the original file with all its audio and subtitle tracks (including ASS and PGS). Decoding uses the graphics card: VideoToolbox on Mac and d3d11va on Windows.
+- It has its own controls: progress bar, pause, skip back and forward 10 s, volume, audio and subtitle tracks, next episode and full screen. Shortcuts: Space, ← →, ↑ ↓, F and Esc.
+- Progress is saved on the server as always, so resume and "Continue watching" keep working. If mpv can't open a file, the web player plays it from the same point.
+- **Cambiar servidor** (Change server) in your account menu (in NovaStream Player), without signing out. You'll see the servers you've used, with their names, and can go back to any of them without signing in again.
+- Home page rows no longer show scroll bars, and posters stay whole when you hover over them.
+- mpv and FFmpeg are included under the LGPL; their licenses are in the app (on Windows, Ayuda → Licencias de terceros).
+
 ## 0.5.2
 
 - **NovaStream Server (Mac):** **Actualizar y reiniciar** (Update and restart) no longer freezes the app. The download finished, but the app never closed to install the new version.

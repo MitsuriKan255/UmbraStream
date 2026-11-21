@@ -9,10 +9,11 @@
     <ApplicationIcon>../windows/NovaStream.ico</ApplicationIcon>
     <AssemblyName>NovaStream Player</AssemblyName>
     <RootNamespace>NovaStreamPlayer</RootNamespace>
-    <Version>0.5.2</Version>
+    <Version>0.5.3</Version>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- El paquete de WebView2 trae también el control de WPF, que esta app no usa. -->
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>
@@ -21,5 +22,11 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="../player/connect.html" LogicalName="connect.html" />
+    <EmbeddedResource Include="../player/licenses/TERCEROS.txt" LogicalName="TERCEROS.txt" />
+  </ItemGroup>
+  <!-- libmpv (LGPL) para el reproductor nativo. release.mjs la descarga, la verifica y la pasa con -p:MpvDll=…
+       Va dentro del ejecutable y se extrae al abrirlo; sin ella la app usa el reproductor web. -->
+  <ItemGroup Condition="'$(MpvDll)' != ''">
+    <None Include="$(MpvDll)" Link="libmpv-2.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

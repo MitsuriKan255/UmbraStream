@@ -260,9 +260,13 @@ dialog::backdrop { background: #0a0a0aa6; backdrop-filter: blur(7px); }
 .shelf-rail {
   --rail-gap: clamp(12px, 1.2vw, 22px);
   display: grid; grid-auto-flow: column; grid-auto-columns: clamp(198px, calc((100% - 4 * var(--rail-gap)) / 5), 355px);
-  gap: var(--rail-gap); align-items: start; justify-content: start; overflow: auto; scroll-snap-type: inline proximity;
-  scrollbar-width: thin; padding: 5px 5px 9px; margin: 0 -5px; scroll-padding-inline: 5px;
+  gap: var(--rail-gap); align-items: start; justify-content: start; scroll-snap-type: inline proximity;
+  /* Solo se desplaza en horizontal (flechas, rueda o arrastre) y sin barras: el margen vertical deja sitio
+     para que la carátula se eleve al pasar el ratón sin cortarse. */
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-inline: contain;
+  padding: 12px 5px 14px; margin: -7px -5px -5px; scroll-padding-inline: 5px;
 }
+.shelf-rail::-webkit-scrollbar { display: none; }
 .shelf-rail.posters, .shelf-rail.square { grid-auto-columns: clamp(116px, calc((100% - 6 * var(--rail-gap)) / 7), 232px); }
 .shelf-rail > :is(a, .dismissible-card) { scroll-snap-align: start; }
 .dismissible-card { position: relative; min-width: 0; }
@@ -515,7 +519,7 @@ dialog::backdrop { background: #0a0a0aa6; backdrop-filter: blur(7px); }
 .gallery-image .art img { object-fit: contain; }
 .gallery-image > span { padding: 9px 12px; font-size: 13px; }
 .gallery-image:hover { border-color: var(--accent); }
-.related-titles { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(120px, 14vw, 178px); gap: 12px; overflow-x: auto; padding: 4px 2px 12px; }
+.related-titles { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(120px, 14vw, 178px); gap: 12px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding: 10px 2px 12px; margin-top: -6px; }
 .artwork-dialog { inset: 12px; margin: auto; width: min(100% - 24px, 960px); max-height: min(860px, 100% - 24px); color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow: auto; }
 .artwork-dialog::backdrop { background: #0009; backdrop-filter: blur(9px); }
 .artwork-editor-body { display: grid; gap: 16px; padding: clamp(15px, 3vw, 26px); }

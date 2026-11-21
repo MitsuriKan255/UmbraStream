@@ -28,6 +28,7 @@ import { progressRoutes } from './modules/playback-progress/routes.js';
 import { settingsRoutes } from './modules/settings/routes.js';
 import { BackupService, backupRoutes } from './modules/settings/backups.js';
 import { NetworkAccess } from './modules/settings/network.js';
+import { settings } from './modules/settings/values.js';
 import { jellyfinRoutes } from './modules/integrations/jellyfin.js';
 import { episodeReviewRoutes } from './modules/scanning/episode-review.js';
 import { metadataReviewRoutes } from './modules/settings/review.js';
@@ -74,7 +75,8 @@ export async function createApp(config: Config, options: { logger?: boolean; sta
   });
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
-  app.get('/api/health', async () => ({ service: 'novastream' }));
+  // El nombre lo usa NovaStream Player para mostrar los servidores guardados.
+  app.get('/api/health', async () => ({ service: 'novastream', name: await settings(ctx).then(value => value.serverName, () => 'NovaStream') }));
   authRoutes(app, ctx);
   userRoutes(app, ctx);
   preferencesRoutes(app, ctx);
