@@ -33,13 +33,16 @@ async function latest(context) {
 export default {
   async fetch(request, env, context) {
     const { pathname } = new URL(request.url);
+    if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
     if (pathname === '/api/latest') {
-      return Response.json(await latest(context), { headers: { 'Cache-Control': 'public, max-age=300' } });
+      return Response.json(await latest(context), { headers: { 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' } });
     }
     const match = pathname.match(/^\/download\/(mac|windows)\/?$/);
     if (match) {
       const info = await latest(context);
-      return Response.redirect(info[match[1]]?.url ?? info.page ?? releasesPage, 302);
+      // Solo se redirige a descargas de este repositorio en GitHub.
+      const target = [info[match[1]]?.url, info.page].find(url => typeof url === 'string' && url.startsWith('https://github.com/' + repository + '/'));
+      return Response.redirect(target ?? releasesPage, 302);
     }
     return env.ASSETS.fetch(request);
   }
