@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { selectUpdate, swapInstallation } from './update.mjs';
+import { installPlayer, playerAsset, playerLocation, selectUpdate, swapInstallation } from './update.mjs';
 
 const url = 'https://github.com/MitsuriKan255/NovaStream-Downloads/releases/download/';
 function release(version, type = 'macOS-universal') {
@@ -77,4 +77,37 @@ test('reintenta si un archivo sigue bloqueado unos instantes, como pasa en Windo
     await chmod(install, 0o755).catch(() => {});
     await rm(workspace, { recursive: true, force: true });
   }
+});
+
+test('localiza NovaStream Player junto al servidor', () => {
+  assert.deepEqual(playerLocation('/Applications/NovaStream Server.app', 'mac'), ['/Applications/NovaStream Player.app']);
+  assert.deepEqual(playerLocation('/Users/ana/Apps/NovaStream Server.app', 'mac'), ['/Users/ana/Apps/NovaStream Player.app', '/Applications/NovaStream Player.app']);
+  assert.equal(playerLocation('C:/Users/ana/AppData/Local/NovaStream/Server/NovaStream.exe', 'windows')[0].replaceAll('\\', '/'),
+    'C:/Users/ana/AppData/Local/NovaStream/Player/NovaStream Player.exe');
+});
+
+test('usa el paquete del Player de la misma versión que el servidor', () => {
+  const items = [release('0.5.4', 'macOS-universal'), release('0.5.4', 'Player-macOS'), release('0.5.5', 'Player-macOS')];
+  items[1].tag_name = 'v0.5.4-otra';
+  assert.equal(playerAsset(items, '0.5.4', 'mac'), null);
+  const both = { ...release('0.5.4', 'macOS-universal') };
+  both.assets = [...both.assets, ...release('0.5.4', 'Player-macOS').assets];
+  assert.equal(playerAsset([both], '0.5.4', 'mac').url, url + 'v0.5.4/NovaStream-0.5.4-Player-macOS.zip');
+  assert.equal(playerAsset([both], '0.5.4', 'windows'), null);
+});
+
+test('sustituye NovaStream Player por la versión preparada', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'nova-player-'));
+  try {
+    const path = join(folder, 'NovaStream Player.app');
+    const staged = join(folder, 'staged', 'NovaStream Player.app');
+    const backup = join(folder, 'previous');
+    await mkdir(join(path, 'Contents'), { recursive: true });
+    await mkdir(join(staged, 'Contents'), { recursive: true });
+    await mkdir(backup);
+    await writeFile(join(path, 'Contents', 'version'), 'antigua');
+    await writeFile(join(staged, 'Contents', 'version'), 'nueva');
+    await installPlayer({ path, staged }, 'mac', backup);
+    assert.equal(await readFile(join(path, 'Contents', 'version'), 'utf8'), 'nueva');
+  } finally { await rm(folder, { recursive: true, force: true }); }
 });

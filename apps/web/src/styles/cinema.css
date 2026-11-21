@@ -257,6 +257,9 @@ dialog::backdrop { background: #0a0a0aa6; backdrop-filter: blur(7px); }
 .shelf-actions { display: flex; align-items: center; gap: 6px; }
 .shelf-actions .icon-button { border: 1px solid #bbbbbb3b; background: #a5a5a510; width: 35px; height: 35px; }
 .shelf-actions .icon-button:hover:not(:disabled) { border-color: #bbbbbba0; background: #b7b7b735; }
+.shelf-actions .shelf-arrow { border: 0; background: none; width: 30px; color: #e8e8e8; transition: color .15s, transform .15s; }
+.shelf-actions .shelf-arrow:hover:not(:disabled) { border: 0; background: none; color: #fff; transform: scale(1.12); }
+.shelf-actions .shelf-arrow:disabled { opacity: .28; }
 .shelf-rail {
   --rail-gap: clamp(12px, 1.2vw, 22px);
   display: grid; grid-auto-flow: column; grid-auto-columns: clamp(198px, calc((100% - 4 * var(--rail-gap)) / 5), 355px);
@@ -267,6 +270,8 @@ dialog::backdrop { background: #0a0a0aa6; backdrop-filter: blur(7px); }
   padding: 12px 5px 14px; margin: -7px -5px -5px; scroll-padding-inline: 5px;
 }
 .shelf-rail::-webkit-scrollbar { display: none; }
+.shelf-rail.dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.shelf-rail.dragging > * { pointer-events: none; }
 .shelf-rail.posters, .shelf-rail.square { grid-auto-columns: clamp(116px, calc((100% - 6 * var(--rail-gap)) / 7), 232px); }
 .shelf-rail > :is(a, .dismissible-card) { scroll-snap-align: start; }
 .dismissible-card { position: relative; min-width: 0; }

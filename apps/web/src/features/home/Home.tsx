@@ -115,6 +115,58 @@ function Shelf({ id, title, children, count, layout = 'wide', more, tools }: {
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+  useEffect(() => {
+    // Con el ratón, la fila se arrastra de lado como en Jellyfin; el trackpad y las pantallas táctiles ya se desplazan solos.
+    const node = rail.current;
+    if (!node) return;
+    let start: { x: number; left: number; id: number } | undefined;
+    let dragged = false;
+    const down = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      start = { x: event.clientX, left: node.scrollLeft, id: event.pointerId };
+      dragged = false;
+    };
+    const move = (event: PointerEvent) => {
+      if (!start || event.pointerId !== start.id) return;
+      const distance = event.clientX - start.x;
+      if (!dragged && Math.abs(distance) < 6) return;
+      if (!dragged) {
+        dragged = true;
+        node.setPointerCapture(event.pointerId);
+        node.classList.add('dragging');
+      }
+      node.scrollLeft = start.left - distance;
+    };
+    const up = (event: PointerEvent) => {
+      if (!start || event.pointerId !== start.id) return;
+      start = undefined;
+      if (!dragged) return;
+      node.classList.remove('dragging');
+      if (node.hasPointerCapture(event.pointerId)) node.releasePointerCapture(event.pointerId);
+    };
+    // Al soltar tras arrastrar no se abre la tarjeta que quedó bajo el ratón.
+    const click = (event: MouseEvent) => {
+      if (!dragged) return;
+      dragged = false;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const dragStart = (event: DragEvent) => event.preventDefault();
+    node.addEventListener('pointerdown', down);
+    node.addEventListener('pointermove', move);
+    node.addEventListener('pointerup', up);
+    node.addEventListener('pointercancel', up);
+    node.addEventListener('click', click, true);
+    node.addEventListener('dragstart', dragStart);
+    return () => {
+      node.removeEventListener('pointerdown', down);
+      node.removeEventListener('pointermove', move);
+      node.removeEventListener('pointerup', up);
+      node.removeEventListener('pointercancel', up);
+      node.removeEventListener('click', click, true);
+      node.removeEventListener('dragstart', dragStart);
+    };
+  }, []);
   function page(direction: number) { rail.current?.scrollBy({ left: direction * (rail.current.clientWidth * .83), behavior: reducedMotion() ? 'instant' : 'smooth' }); }
   return <section className="home-shelf section" aria-labelledby={id}>
     <div className="section-heading">
@@ -123,8 +175,8 @@ function Shelf({ id, title, children, count, layout = 'wide', more, tools }: {
         {more && <Link className="section-link" to={more}>Ver todo <ArrowRight size={15} /></Link>}
         {tools}
         {(range.left || range.right) && <>
-          <button type="button" className="icon-button" aria-label={'Anterior en ' + title} disabled={!range.left} onClick={() => page(-1)}><ChevronLeft size={17} /></button>
-          <button type="button" className="icon-button" aria-label={'Avanzar en ' + title} disabled={!range.right} onClick={() => page(1)}><ChevronRight size={17} /></button>
+          <button type="button" className="icon-button shelf-arrow" aria-label={'Anterior en ' + title} disabled={!range.left} onClick={() => page(-1)}><ChevronLeft size={22} /></button>
+          <button type="button" className="icon-button shelf-arrow" aria-label={'Avanzar en ' + title} disabled={!range.right} onClick={() => page(1)}><ChevronRight size={22} /></button>
         </>}
       </div>}
     </div>

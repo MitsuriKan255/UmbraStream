@@ -1,5 +1,12 @@
 # Cambios de NovaStream
 
+## 0.5.4
+
+- **NovaStream Server actualiza también NovaStream Player** si está instalado en el mismo equipo, con la misma versión. Si el Player estaba abierto en el Mac, se cierra y se vuelve a abrir; en Windows, la versión nueva se usa la próxima vez que lo abras. El Player conserva su propio actualizador para los equipos donde solo está el Player. Empieza a funcionar al actualizar desde la 0.5.4.
+- **NovaStream Player (Mac):** la ventana se puede mover arrastrando desde la cabecera, como cualquier barra de título, y el doble clic la amplía. El nombre del servidor ya no se superpone al logo.
+- **NovaStream Player (Windows):** la barra de título es oscura, como la app, y desaparece la barra de menú gris. Sus opciones están en el menú de la ventana (clic derecho en la barra de título o Alt+Espacio) y los atajos siguen igual. «Cambiar servidor» también está en el menú de tu cuenta.
+- Las filas de la página de inicio se desplazan de lado arrastrando con el ratón, como en Jellyfin, además de con el trackpad. Las flechas muestran solo el icono.
+
 ## 0.5.3
 
 - **Reproductor nativo en NovaStream Player (Mac y Windows).** Los vídeos se abren en la propia app con mpv, sin convertir nada en el servidor: reproduce el archivo original con todas sus pistas de audio y subtítulos (también ASS y PGS). Usa la gráfica para decodificar: VideoToolbox en Mac y d3d11va en Windows.

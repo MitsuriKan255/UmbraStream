@@ -776,6 +776,11 @@ final class NativePlayerView: NSView {
 
     override func mouseMoved(with event: NSEvent) { showControls() }
     override func mouseDown(with event: NSEvent) {
+        // La barra superior del reproductor también sirve para mover la ventana.
+        if event.clickCount == 1, top.alphaValue > 0, top.frame.contains(convert(event.locationInWindow, from: nil)) {
+            window?.performDrag(with: event)
+            return
+        }
         if event.clickCount == 2 { toggleFullScreen?() }
         window?.makeFirstResponder(self)
         showControls()

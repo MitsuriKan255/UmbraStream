@@ -2,6 +2,13 @@
 
 English notes for each version. They are published as the description of each release in NovaStream-Downloads.
 
+## 0.5.4
+
+- **NovaStream Server also updates NovaStream Player** when it's installed on the same computer, to the same version. If the Player was open on a Mac, it closes and opens again; on Windows, the new version is used the next time you open it. The Player keeps its own updater for computers that only have the Player. This works when updating from 0.5.4 onwards.
+- **NovaStream Player (Mac):** you can move the window by dragging the header, like any title bar, and double-clicking it zooms the window. The server name no longer overlaps the logo.
+- **NovaStream Player (Windows):** the title bar is dark, like the app, and the grey menu bar is gone. Its options are in the window menu (right-click the title bar or press Alt+Space) and the shortcuts are the same. "Cambiar servidor" (Change server) is also in your account menu.
+- Home page rows scroll sideways by dragging with the mouse, like in Jellyfin, as well as with the trackpad. The arrows now show just the icon.
+
 ## 0.5.3
 
 - **Native player in NovaStream Player (Mac and Windows).** Videos open inside the app with mpv, with no conversion on the server: it plays the original file with all its audio and subtitle tracks (including ASS and PGS). Decoding uses the graphics card: VideoToolbox on Mac and d3d11va on Windows.

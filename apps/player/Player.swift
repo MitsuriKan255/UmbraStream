@@ -108,6 +108,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
     private var updateItem: NSMenuItem?
     private var updateTimer: Timer?
     private var nativePlayer: NativePlayerView?
+    private let dragArea = WindowDragArea()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = makeMenu()
@@ -120,6 +121,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
         // «Cambiar servidor» en el menú de la cuenta de la web: vuelve a la pantalla de conexión sin cerrar la sesión.
         configuration.userContentController.add(self, name: "novaApp")
         configuration.userContentController.addUserScript(WKUserScript(source: Self.appBridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        configuration.userContentController.addUserScript(WKUserScript(source: Self.dragBridge, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         if MpvEngine.available {
             // La web del servidor usa este puente para abrir los vídeos en mpv. Sin libmpv no se anuncia y la web usa su reproductor.
             configuration.userContentController.add(self, name: "novaPlayer")
@@ -138,6 +140,8 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
                           backing: .buffered, defer: false)
         window.title = "NovaStream"
         window.titlebarAppearsTransparent = true
+        // La cabecera de la web ocupa la franja del título: el texto se oculta para no taparla.
+        window.titleVisibility = .hidden
         window.backgroundColor = .black
         window.appearance = NSAppearance(named: .darkAqua)
         window.collectionBehavior = [.fullScreenPrimary]
@@ -147,6 +151,9 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
         webView.frame = container.bounds
         webView.autoresizingMask = [.width, .height]
         container.addSubview(webView)
+        dragArea.frame = container.bounds
+        dragArea.autoresizingMask = [.width, .height]
+        container.addSubview(dragArea)
         window.contentView = container
         window.delegate = self
         window.center()
@@ -208,6 +215,32 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
     })();
     """
 
+    // Indica a la app qué parte de la cabecera de la web está libre para arrastrar la ventana y dónde están sus controles.
+    private static let dragBridge = """
+    (() => {
+      const handler = window.webkit?.messageHandlers?.novaApp;
+      if (!handler || window.__novaDrag) return;
+      window.__novaDrag = true;
+      const controls = 'a, button, input, select, textarea, summary, label, [role="button"], [role="tab"], [tabindex]:not([tabindex="-1"])';
+      let pending = 0, last = '';
+      const report = () => {
+        pending = 0;
+        const header = document.querySelector('dialog[open]') ? null : document.querySelector('.topbar, .player-header');
+        const box = header?.getBoundingClientRect();
+        const height = box && box.top <= 1 && box.height > 0 ? box.bottom : 30;
+        const rects = header ? [...header.querySelectorAll(controls)].map(item => item.getBoundingClientRect())
+          .filter(rect => rect.width && rect.height && rect.top < height).map(rect => [rect.left, rect.top, rect.width, rect.height].map(Math.round)) : [];
+        const message = JSON.stringify({ height: Math.round(height), rects });
+        if (message !== last) { last = message; handler.postMessage({ type: 'drag', ...JSON.parse(message) }); }
+      };
+      const schedule = () => { if (!pending) pending = setTimeout(report, 60); };
+      new MutationObserver(schedule).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'open', 'style'] });
+      addEventListener('resize', schedule);
+      addEventListener('scroll', schedule, { passive: true });
+      schedule();
+    })();
+    """
+
     private static let bridge = """
     (() => {
       if (window.novaNative || location.protocol === 'file:') return;
@@ -220,6 +253,15 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
     // Recibe la dirección escrita en la pantalla de conexión y las peticiones del reproductor nativo.
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.name == "novaPlayer" { return nativeMessage(message) }
+        if message.name == "novaApp", message.webView === webView, message.frameInfo.isMainFrame,
+           let body = message.body as? [String: Any], body["type"] as? String == "drag" {
+            let scale = webView.magnification
+            dragArea.height = CGFloat(body["height"] as? Double ?? 30) * scale
+            dragArea.controls = (body["rects"] as? [[Double]] ?? []).prefix(300).compactMap { item in
+                item.count == 4 ? NSRect(x: item[0] * scale, y: item[1] * scale, width: item[2] * scale, height: item[3] * scale) : nil
+            }
+            return
+        }
         if message.name == "novaApp" {
             guard message.webView === webView, message.frameInfo.isMainFrame, let page = webView.url, sameServer(page),
                   message.body as? String == "changeServer" else { return }
@@ -272,7 +314,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
             self?.webView.evaluateJavaScript("window.dispatchEvent(new CustomEvent('nova-native', { detail: " + json + " }))")
         }
         player.toggleFullScreen = { [weak self] in self?.window.toggleFullScreen(nil) }
-        container.addSubview(player)
+        container.addSubview(player, positioned: .above, relativeTo: dragArea)
         nativePlayer = player
         return player
     }
@@ -632,5 +674,33 @@ final class PlayerUpdater: Sendable {
         try process.run()
         process.waitUntilExit()
         guard process.terminationStatus == 0 else { throw Problem.message("El paquete de la actualización no es válido.") }
+    }
+}
+
+// MARK: - Arrastre de la ventana
+
+/// Franja transparente sobre la cabecera de la web. Mueve la ventana desde las zonas vacías y deja pasar los clics
+/// a los botones y enlaces que la web le indica. Con doble clic amplía la ventana, como la barra de título de macOS.
+final class WindowDragArea: NSView {
+    var height: CGFloat = 30
+    var controls: [NSRect] = []
+
+    override var isFlipped: Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        guard let superview, !isHidden else { return nil }
+        let local = convert(point, from: superview)
+        guard local.y >= 0, local.y < height, !controls.contains(where: { $0.insetBy(dx: -2, dy: -2).contains(local) }) else { return nil }
+        return self
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard let window else { return }
+        if event.clickCount == 2 {
+            let action = UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") ?? "Maximize"
+            if action == "Minimize" { window.performMiniaturize(nil) } else if action != "None" { window.performZoom(nil) }
+            return
+        }
+        window.performDrag(with: event)
     }
 }

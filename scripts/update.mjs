@@ -17,6 +17,12 @@ const platform = {
   mac: { name: 'macOS-universal', files: ['NovaStream.app'], id: 'local.novastream.portable' },
   windows: { name: 'Windows-x64', files: ['NovaStream.exe', 'runtime'] }
 };
+// NovaStream Player instalado en el mismo equipo se actualiza junto con el servidor. Tiene además su propio actualizador,
+// para los equipos donde solo está el Player.
+const player = {
+  mac: { name: 'Player-macOS', app: 'NovaStream Player.app', id: 'local.novastream.player', binary: 'Contents/MacOS/NovaStreamPlayer' },
+  windows: { name: 'Player-Windows-x64', exe: 'NovaStream Player.exe' }
+};
 const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
 const maximumDownload = 2 * 1024 ** 3;
 const workPrefix = '.novastream-update-';
@@ -31,8 +37,8 @@ function compare(left, right) {
   return 0;
 }
 
-function assetInfo(release, version, type) {
-  const name = 'NovaStream-' + version + '-' + platform[type].name + '.zip';
+function assetInfo(release, version, type, edition = platform[type].name) {
+  const name = 'NovaStream-' + version + '-' + edition + '.zip';
   const url = releases + '/download/v' + version + '/' + name;
   const asset = release.assets?.find(item => item.name === name && item.state === 'uploaded');
   if (!asset || asset.browser_download_url !== url || !/^sha256:[a-f0-9]{64}$/.test(asset.digest ?? '')) return null;
@@ -52,15 +58,110 @@ export function selectUpdate(items, current, type) {
   return { state: compare(versions[0].version, current) > 0 ? 'missing' : 'current' };
 }
 
-async function check(current, type) {
+async function releaseList() {
   const response = await fetch(api + '?per_page=100', {
     headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'NovaStream-Updater' },
     signal: AbortSignal.timeout(15000)
   });
-  if (response.status === 404) return { state: 'feed-unavailable' };
+  if (response.status === 404) return null;
   if (response.status === 403 || response.status === 429) throw new Error('GitHub limitó las consultas. Inténtalo más tarde.');
   if (!response.ok) throw new Error('GitHub respondió con HTTP ' + response.status + '.');
-  return selectUpdate(await response.json(), current, type);
+  return response.json();
+}
+
+async function check(current, type, items) {
+  items ??= await releaseList();
+  return items ? selectUpdate(items, current, type) : { state: 'feed-unavailable' };
+}
+
+/** Dónde instala NovaStream Player cada sistema, junto al servidor. */
+export function playerLocation(target, type) {
+  if (type === 'windows') return [join(dirname(dirname(target)), 'Player', player.windows.exe)];
+  return [...new Set([join(dirname(target), player.mac.app), join('/Applications', player.mac.app)])];
+}
+
+/** Paquete del Player publicado en la misma versión que el servidor. */
+export function playerAsset(items, version, type) {
+  const release = items.find(item => item?.draft === false && item.tag_name === 'v' + version);
+  return release ? assetInfo(release, version, type, player[type].name) : null;
+}
+
+async function installedPlayerVersion(path, type) {
+  if (type === 'windows') {
+    const shell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    const { stdout } = await run(shell, ['-NoProfile', '-NonInteractive', '-Command', '(Get-Item -LiteralPath $args[0]).VersionInfo.ProductVersion', path],
+      { timeout: 30000, windowsHide: true }).catch(() => ({ stdout: '' }));
+    return stdout.trim().split('+')[0] || null;
+  }
+  const result = await run('/usr/libexec/PlistBuddy', ['-c', 'Print :CFBundleShortVersionString', join(path, 'Contents', 'Info.plist')]).catch(() => null);
+  return result?.stdout.trim() || null;
+}
+
+/** Descarga y verifica el Player si está instalado y es anterior. Un fallo aquí no impide actualizar el servidor. */
+async function preparePlayer(target, type, items, version, work) {
+  let path;
+  for (const candidate of playerLocation(target, type)) if (await exists(candidate)) { path = candidate; break; }
+  if (!path) return null;
+  const installed = await installedPlayerVersion(path, type);
+  if (installed && versionPattern.test(installed) && compare(installed, version) >= 0) return null;
+  const asset = playerAsset(items, version, type);
+  if (!asset) return null;
+  const folder = join(work, 'player');
+  await mkdir(folder);
+  const archive = join(folder, 'player.zip');
+  await download(asset, archive);
+  const staged = join(folder, 'staged');
+  await mkdir(staged);
+  if (type === 'windows') {
+    const tar = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
+    const options = { timeout: 120000, maxBuffer: 8 * 1024 * 1024, windowsHide: true };
+    const { stdout } = await run(tar, ['-tf', archive], options);
+    for (const entry of stdout.split(/\r?\n/).filter(Boolean)) {
+      if (![player.windows.exe, 'LICENSE', 'LEEME.txt'].includes(entry) && !/^Licencias\/([\w.-]+)?$/.test(entry)) throw new Error('El paquete del Player contiene una ruta inesperada.');
+    }
+    await run(tar, ['-xf', archive, '-C', staged, player.windows.exe], options);
+    const exe = await readFile(join(staged, player.windows.exe));
+    if (exe.length < 10 * 1048576 || exe.toString('latin1', 0, 2) !== 'MZ') throw new Error('El ejecutable del Player no es válido.');
+  } else {
+    await run('/usr/bin/ditto', ['-x', '-k', archive, staged], { timeout: 120000 });
+    const app = join(staged, player.mac.app);
+    await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', app], { timeout: 60000 });
+    for (const [key, value] of [['CFBundleIdentifier', player.mac.id], ['CFBundleShortVersionString', version]]) {
+      const result = await run('/usr/libexec/PlistBuddy', ['-c', 'Print :' + key, join(app, 'Contents', 'Info.plist')]);
+      if (result.stdout.trim() !== value) throw new Error('El paquete del Player corresponde a otra app o versión.');
+    }
+  }
+  await rm(archive);
+  return { path, staged: join(staged, type === 'windows' ? player.windows.exe : player.mac.app) };
+}
+
+async function runningPlayers(path) {
+  const result = await run('/usr/bin/pgrep', ['-f', join(path, player.mac.binary)]).catch(() => ({ stdout: '' }));
+  return result.stdout.split('\n').map(Number).filter(pid => Number.isInteger(pid) && pid > 1);
+}
+
+/** Sustituye NovaStream Player por la versión ya verificada. Si estaba abierto en el Mac, lo cierra y lo vuelve a abrir. */
+export async function installPlayer({ path, staged }, type, backup) {
+  if (type === 'windows') {
+    // Windows deja renombrar un ejecutable abierto: la versión nueva se usa la próxima vez que se abra el Player,
+    // que borra la copia «.anterior» al arrancar.
+    const previous = path + '.anterior';
+    await rm(previous, { force: true });
+    await move(path, previous);
+    try { await copyFile(staged, path); }
+    catch (error) { await move(previous, path); throw error; }
+    await rm(previous, { force: true }).catch(() => {});
+    return;
+  }
+  const pids = await runningPlayers(path);
+  for (const pid of pids) { try { process.kill(pid, 'SIGTERM'); } catch {} }
+  for (const pid of pids) await waitForExit(pid, 10);
+  const saved = join(backup, player.mac.app);
+  await move(path, saved);
+  try { await move(staged, path); }
+  catch (error) { await move(saved, path); throw error; }
+  await rm(saved, { recursive: true, force: true });
+  if (pids.length) await run('/usr/bin/open', ['-a', path]).catch(() => {});
 }
 
 function installEntries(target, type, staged) {
@@ -135,7 +236,8 @@ async function prepare(target, type, current, chosen, parentPid) {
       (type === 'windows' ? basename(target) !== 'NovaStream.exe' : !target.endsWith('.app'))) {
     throw new Error('La instalación de NovaStream no tiene una ubicación compatible.');
   }
-  const update = await check(current, type);
+  const items = await releaseList();
+  const update = await check(current, type, items);
   if (update.state !== 'available' || update.version !== chosen) {
     throw new Error('La publicación cambió. Vuelve a buscar actualizaciones.');
   }
@@ -149,11 +251,13 @@ async function prepare(target, type, current, chosen, parentPid) {
     await download(update, archive);
     await extract(archive, staged, type, update.version);
     await rm(archive);
+    const playerUpdate = await preparePlayer(target, type, items, update.version, work)
+      .catch(error => writeFile(join(work, 'player-error.log'), error.message).then(() => null));
     const node = join(work, type === 'windows' ? 'node.exe' : 'node');
     const script = join(work, 'update.mjs');
     await copyFile(process.execPath, node);
     await copyFile(fileURLToPath(import.meta.url), script);
-    await writeFile(join(work, 'plan.json'), JSON.stringify({ target, type, parentPid: Number(parentPid) }), { flag: 'wx' });
+    await writeFile(join(work, 'plan.json'), JSON.stringify({ target, type, parentPid: Number(parentPid), player: playerUpdate }), { flag: 'wx' });
     return { work, node, script };
   } catch (error) {
     await rm(work, { recursive: true, force: true });
@@ -237,7 +341,7 @@ export async function swapInstallation(entries, backup, startUpdated, retries) {
 }
 
 async function install(work) {
-  const { target, type, parentPid } = JSON.parse(await readFile(join(work, 'plan.json'), 'utf8'));
+  const { target, type, parentPid, player: playerUpdate } = JSON.parse(await readFile(join(work, 'plan.json'), 'utf8'));
   if (!Object.hasOwn(platform, type) || dirname(target) !== dirname(work) || !basename(work).startsWith(workPrefix)) {
     throw new Error('La carpeta de actualización no coincide con la instalación.');
   }
@@ -256,6 +360,10 @@ async function install(work) {
     return false;
   });
   if (!installed) await launch(target, type, ['--nova-update-rollback']);
+  // El Player solo se actualiza si el servidor nuevo arrancó bien. Un fallo deja el Player como estaba.
+  if (installed && playerUpdate && playerLocation(target, type).includes(playerUpdate.path) && playerUpdate.staged.startsWith(work + (type === 'windows' ? '\\' : '/'))) {
+    await installPlayer(playerUpdate, type, backup).catch(error => writeFile(join(work, 'player-error.log'), error.message));
+  }
   await rm(backup, { recursive: true, force: true });
   await rm(join(work, 'staged'), { recursive: true, force: true });
   await writeFile(join(work, 'finished'), '');

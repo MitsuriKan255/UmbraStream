@@ -120,8 +120,7 @@ internal static class ServerAddress
 internal sealed class PlayerWindow : Form
 {
     private readonly WebView2 web = new() { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.Black };
-    private readonly MenuStrip menu = new();
-    private readonly ToolStripMenuItem updateItem = new("Buscar actualizaciones…");
+    private readonly WindowMenu menu = new();
     private readonly System.Windows.Forms.Timer updateTimer = new() { Interval = 30_000 };
     private readonly PlayerUpdater updater = new();
     private CoreWebView2Environment? environment;
@@ -163,47 +162,44 @@ internal sealed class PlayerWindow : Form
         try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (ArgumentException) { }
         BuildMenu();
         Controls.Add(web);
-        Controls.Add(menu);
-        MainMenuStrip = menu;
         Load += async (_, _) => await Start();
     }
 
+    // Sin la barra de menú gris: la barra de título se pinta oscura como la web y las opciones están en el menú
+    // de la ventana (clic derecho en la barra de título, clic en el icono o Alt+Espacio), con los atajos de siempre.
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        NativeWindowStyle.Dark(Handle);
+        menu.Attach(Handle);
+    }
+
+    protected override void WndProc(ref Message message)
+    {
+        if (message.Msg == NativeWindowStyle.SystemCommand && menu.Run((int)(message.WParam.ToInt64() & 0xFFF0))) return;
+        base.WndProc(ref message);
+    }
+
+    protected override bool ProcessCmdKey(ref Message message, Keys keys) => menu.Shortcut(keys) || base.ProcessCmdKey(ref message, keys);
+
     private void BuildMenu()
     {
-        menu.BackColor = Color.FromArgb(16, 18, 13);
-        menu.ForeColor = Color.Gainsboro;
-        menu.RenderMode = ToolStripRenderMode.System;
-        ToolStripMenuItem Item(string text, Keys keys, Action action)
-        {
-            var item = new ToolStripMenuItem(text) { ShortcutKeys = keys };
-            item.Click += (_, _) => action();
-            return item;
-        }
-        var serverMenu = new ToolStripMenuItem("Servidor");
-        serverMenu.DropDownItems.AddRange([
-            Item("Cambiar de servidor…", Keys.Control | Keys.Shift | Keys.K, () => ShowConnect()),
-            new ToolStripSeparator(),
-            Item("Salir", Keys.Alt | Keys.F4, Close)
-        ]);
-        var view = new ToolStripMenuItem("Ver");
-        view.DropDownItems.AddRange([
-            Item("Recargar", Keys.F5, Reload),
-            Item("Atrás", Keys.Alt | Keys.Left, () => { if (web.CanGoBack) web.GoBack(); }),
-            Item("Adelante", Keys.Alt | Keys.Right, () => { if (web.CanGoForward) web.GoForward(); }),
-            new ToolStripSeparator(),
-            Item("Tamaño real", Keys.Control | Keys.D0, () => web.ZoomFactor = 1),
-            Item("Ampliar", Keys.Control | Keys.Oemplus, () => web.ZoomFactor = Math.Min(web.ZoomFactor + 0.1, 2)),
-            Item("Reducir", Keys.Control | Keys.OemMinus, () => web.ZoomFactor = Math.Max(web.ZoomFactor - 0.1, 0.6)),
-            new ToolStripSeparator(),
-            Item("Pantalla completa", Keys.F11, () => SetFullScreen(FormBorderStyle != FormBorderStyle.None))
-        ]);
-        var help = new ToolStripMenuItem("Ayuda");
-        updateItem.Click += async (_, _) => await CheckForUpdates();
-        help.DropDownItems.AddRange([updateItem,
-            Item("Licencias de terceros", Keys.None, ShowLicenses),
-            Item("Acerca de NovaStream Player", Keys.None, () => MessageBox.Show("NovaStream Player " + PlayerUpdater.CurrentVersion, "NovaStream Player"))]);
-        menu.Items.AddRange([serverMenu, view, help]);
+        menu.Add("Cambiar de servidor…", Keys.Control | Keys.Shift | Keys.K, () => ShowConnect());
+        menu.Separator();
+        menu.Add("Recargar", Keys.F5, Reload);
+        menu.Add("Atrás", Keys.Alt | Keys.Left, () => { if (web.CanGoBack) web.GoBack(); });
+        menu.Add("Adelante", Keys.Alt | Keys.Right, () => { if (web.CanGoForward) web.GoForward(); });
+        menu.Add("Tamaño real", Keys.Control | Keys.D0, () => web.ZoomFactor = 1);
+        menu.Add("Ampliar", Keys.Control | Keys.Oemplus, () => web.ZoomFactor = Math.Min(web.ZoomFactor + 0.1, 2));
+        menu.Add("Reducir", Keys.Control | Keys.OemMinus, () => web.ZoomFactor = Math.Max(web.ZoomFactor - 0.1, 0.6));
+        menu.Add("Pantalla completa", Keys.F11, () => SetFullScreen(FormBorderStyle != FormBorderStyle.None));
+        menu.Separator();
+        updateItem = menu.Add("Buscar actualizaciones…", Keys.None, async () => await CheckForUpdates());
+        menu.Add("Licencias de terceros", Keys.None, ShowLicenses);
+        menu.Add("Acerca de NovaStream Player", Keys.None, () => MessageBox.Show(this, "NovaStream Player " + PlayerUpdater.CurrentVersion, "NovaStream Player"));
     }
+
+    private WindowMenu.Item updateItem = null!;
 
     private async Task Start()
     {
@@ -412,7 +408,6 @@ internal sealed class PlayerWindow : Form
         {
             windowState = WindowState;
             borderStyle = FormBorderStyle;
-            menu.Visible = false;
             FormBorderStyle = FormBorderStyle.None;
             WindowState = FormWindowState.Normal;
             WindowState = FormWindowState.Maximized;
@@ -421,7 +416,7 @@ internal sealed class PlayerWindow : Form
         {
             FormBorderStyle = borderStyle;
             WindowState = windowState;
-            menu.Visible = true;
+            NativeWindowStyle.Dark(Handle);
         }
         nativePlayer?.FullScreenChanged(enabled);
     }
@@ -440,7 +435,6 @@ internal sealed class PlayerWindow : Form
             var release = await updater.Latest();
             if (release is null) return;
             updateItem.Text = "Instalar NovaStream Player " + release.Version + "…";
-            updateItem.Font = new Font(updateItem.Font, FontStyle.Bold);
             var notified = File.Exists(Paths.Notified) ? File.ReadAllText(Paths.Notified).Trim() : "";
             if (notified == release.Version) return;
             File.WriteAllText(Paths.Notified, release.Version);
@@ -558,5 +552,99 @@ internal sealed class PlayerUpdater
             Process.Start(new ProcessStartInfo(target) { UseShellExecute = false, WorkingDirectory = folder })?.Dispose();
         }
         finally { try { work.Delete(true); } catch (IOException) { } }
+    }
+}
+
+/// Barra de título oscura (Windows 11) para que la ventana combine con la web.
+internal static partial class NativeWindowStyle
+{
+    public const int SystemCommand = 0x0112;
+
+    [System.Runtime.InteropServices.LibraryImport("dwmapi.dll")]
+    private static partial int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
+
+    public static void Dark(IntPtr window)
+    {
+        foreach (var (attribute, value) in new[] { (20, 1), (35, 0x000000), (36, 0xE6E6E6), (34, 0x262626) })
+        {
+            var data = value;
+            DwmSetWindowAttribute(window, attribute, ref data, sizeof(int));
+        }
+    }
+}
+
+/// Opciones de la app en el menú de la ventana, con sus atajos de teclado.
+internal sealed partial class WindowMenu
+{
+    internal sealed class Item(WindowMenu owner, int id, string text, Keys keys, Action action)
+    {
+        public int Id { get; } = id;
+        public Keys Keys { get; } = keys;
+        public Action Action { get; } = action;
+        private string text = text;
+        private bool enabled = true;
+        public string Text { get => text; set { text = value; owner.Refresh(this); } }
+        public bool Enabled { get => enabled; set { enabled = value; owner.Refresh(this); } }
+        public string Label => Keys == Keys.None ? text : text + "\t" + Describe(Keys);
+    }
+
+    private const int Separator_ = 0x800, String_ = 0x0, ByCommand = 0x0, Grayed = 0x1;
+    private readonly List<Item?> items = [];
+    private IntPtr menu;
+
+    [System.Runtime.InteropServices.LibraryImport("user32.dll")]
+    private static partial IntPtr GetSystemMenu(IntPtr window, [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)] bool revert);
+    [System.Runtime.InteropServices.LibraryImport("user32.dll", EntryPoint = "AppendMenuW", StringMarshalling = System.Runtime.InteropServices.StringMarshalling.Utf16)]
+    private static partial int AppendMenu(IntPtr menu, int flags, nint id, string? text);
+    [System.Runtime.InteropServices.LibraryImport("user32.dll", EntryPoint = "ModifyMenuW", StringMarshalling = System.Runtime.InteropServices.StringMarshalling.Utf16)]
+    private static partial int ModifyMenu(IntPtr menu, int position, int flags, nint id, string text);
+
+    public Item Add(string text, Keys keys, Action action)
+    {
+        var item = new Item(this, 0x100 + items.Count * 0x10, text, keys, action);
+        items.Add(item);
+        return item;
+    }
+
+    public void Separator() => items.Add(null);
+
+    public void Attach(IntPtr window)
+    {
+        menu = GetSystemMenu(window, false);
+        if (menu == IntPtr.Zero) return;
+        AppendMenu(menu, Separator_, 0, null);
+        foreach (var item in items)
+            if (item is null) AppendMenu(menu, Separator_, 0, null);
+            else AppendMenu(menu, String_ | (item.Enabled ? 0 : Grayed), item.Id, item.Label);
+    }
+
+    private void Refresh(Item item)
+    {
+        if (menu != IntPtr.Zero) ModifyMenu(menu, item.Id, ByCommand | String_ | (item.Enabled ? 0 : Grayed), item.Id, item.Label);
+    }
+
+    public bool Run(int id)
+    {
+        if (items.FirstOrDefault(item => item?.Id == id) is not { } item) return false;
+        if (item.Enabled) item.Action();
+        return true;
+    }
+
+    public bool Shortcut(Keys keys)
+    {
+        if (keys == Keys.None || items.FirstOrDefault(item => item?.Keys == keys) is not { Enabled: true } item) return false;
+        item.Action();
+        return true;
+    }
+
+    private static string Describe(Keys keys)
+    {
+        var parts = new List<string>();
+        if (keys.HasFlag(Keys.Control)) parts.Add("Ctrl");
+        if (keys.HasFlag(Keys.Shift)) parts.Add("Mayús");
+        if (keys.HasFlag(Keys.Alt)) parts.Add("Alt");
+        var key = keys & Keys.KeyCode;
+        parts.Add(key switch { Keys.Left => "←", Keys.Right => "→", Keys.D0 => "0", Keys.Oemplus => "+", Keys.OemMinus => "-", _ => key.ToString() });
+        return string.Join("+", parts);
     }
 }
