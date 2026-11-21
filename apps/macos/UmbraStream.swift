@@ -317,22 +317,26 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
 
     private func menuLogo() -> NSImage {
         let icon = NSImage(size: NSSize(width: 19, height: 19), flipped: false) { _ in
-            // The rising stroke and the four-point star are UmbraStream's mark.
+            // El eclipse de UmbraStream (apps/web/public/umbra.svg): media luna, triángulo de reproducir y una estrella.
+            // Coordenadas del SVG (48 × 48, eje Y hacia abajo) llevadas a 19 × 19 puntos.
+            let scale: CGFloat = 19 / 32, origin: CGFloat = 7.5
+            func point(_ x: CGFloat, _ y: CGFloat) -> NSPoint { NSPoint(x: (x - origin) * scale, y: 19 - (y - origin) * scale) }
+            func circle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> NSBezierPath {
+                let center = point(x, y), radius = r * scale
+                return NSBezierPath(ovalIn: NSRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
+            }
             NSColor.labelColor.setFill()
-            let mark = NSBezierPath()
-            mark.move(to: NSPoint(x: 1.4, y: 4.6))
-            for point in [(6.0, 14.5), (10.1, 7.8), (14.7, 15.0), (11.8, 2.8), (8.1, 7.1), (6.0, 3.7)] {
-                mark.line(to: NSPoint(x: point.0, y: point.1))
-            }
-            mark.close()
-            mark.fill()
-            let star = NSBezierPath()
-            star.move(to: NSPoint(x: 15.8, y: 18.1))
-            for point in [(16.6, 16.3), (18.5, 15.6), (16.6, 14.8), (15.8, 13.0), (15.1, 14.8), (13.2, 15.6), (15.1, 16.3)] {
-                star.line(to: NSPoint(x: point.0, y: point.1))
-            }
-            star.close()
-            star.fill()
+            circle(22.5, 25.5, 12.5).fill()
+            NSGraphicsContext.current?.compositingOperation = .clear
+            circle(26, 22, 11.6).fill()
+            NSGraphicsContext.current?.compositingOperation = .sourceOver
+            let play = NSBezierPath()
+            play.move(to: point(23.2, 16.8))
+            play.line(to: point(32.4, 22.2))
+            play.line(to: point(23.2, 27.6))
+            play.close()
+            play.fill()
+            circle(36.5, 11.5, 1.5).fill()
             return true
         }
         icon.isTemplate = true
