@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>es</string>
-  <key>CFBundleDisplayName</key><string>NovaStream Player</string>
+  <key>CFBundleDisplayName</key><string>UmbraStream Player</string>
   <key>CFBundleExecutable</key><string>NovaStreamPlayer</string>
   <key>CFBundleIdentifier</key><string>local.novastream.player</string>
-  <key>CFBundleIconFile</key><string>NovaStream.icns</string>
-  <key>CFBundleName</key><string>NovaStream Player</string>
+  <key>CFBundleIconFile</key><string>UmbraStream.icns</string>
+  <key>CFBundleName</key><string>UmbraStream Player</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>CFBundleVersion</key><string>1</string>
   <key>CFBundleURLTypes</key>
   <array><dict>
-    <key>CFBundleURLName</key><string>NovaStream Player</string>
+    <key>CFBundleURLName</key><string>UmbraStream Player</string>
     <key>CFBundleURLSchemes</key><array><string>novastream-player</string></array>
   </dict></array>
   <key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
@@ -22,7 +22,7 @@
   <key>NSAppTransportSecurity</key>
   <dict><key>NSAllowsArbitraryLoads</key><true/></dict>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSLocalNetworkUsageDescription</key><string>NovaStream Player se conecta a tu servidor de NovaStream en la red local.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>UmbraStream Player se conecta a tu servidor de UmbraStream en la red local.</string>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
 </dict>
 </plist>

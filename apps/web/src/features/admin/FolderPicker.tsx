@@ -25,7 +25,7 @@ export function FolderPicker({ initial, added, dismiss, select }: {
     <div className="folder-dialog-inner">
       <header className="folder-dialog-header">
         <span className="library-section-icon"><FolderOpen size={22} /></span>
-        <div><h3 id="folder-picker-title">Elegir carpeta</h3><p>Explora las carpetas del servidor de NovaStream.</p></div>
+        <div><h3 id="folder-picker-title">Elegir carpeta</h3><p>Explora las carpetas del servidor de UmbraStream.</p></div>
         <button type="button" className="icon-button" onClick={dismiss} aria-label="Cerrar explorador"><X size={20} /></button>
       </header>
       <div className="folder-location">

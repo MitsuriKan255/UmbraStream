@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 
 namespace NovaStreamPlayer;
 
-// Reproductor nativo de NovaStream Player basado en libmpv.
+// Reproductor nativo de UmbraStream Player basado en libmpv.
 // libmpv-2.dll va dentro del ejecutable; si falta, la app sigue funcionando y la web usa su reproductor.
 
 internal static partial class Mpv
@@ -233,7 +233,7 @@ internal sealed class SlimSlider : Control
         var fraction = Maximum > 0 ? (float)(value / Maximum) : 0;
         var width = Width - 12f;
         using var track = new SolidBrush(Color.FromArgb(70, 255, 255, 255));
-        using var fill = new SolidBrush(Color.FromArgb(232, 196, 110));
+        using var fill = new SolidBrush(Color.FromArgb(196, 164, 251));
         g.FillRectangle(track, 6, y - 2, width, 4);
         g.FillRectangle(fill, 6, y - 2, width * fraction, 4);
         g.FillEllipse(Brushes.White, 6 + width * fraction - 6, y - 6, 12, 12);
@@ -253,7 +253,7 @@ internal sealed class SlimSlider : Control
 /// Vista del reproductor: barra superior con el título, vídeo de mpv y controles propios.
 internal sealed class NativePlayerView : Panel
 {
-    private static readonly Color Bar = Color.FromArgb(18, 20, 16);
+    private static readonly Color Bar = Color.FromArgb(18, 16, 20);
     private readonly Panel top = new() { Dock = DockStyle.Top, Height = 58, BackColor = Bar };
     private readonly Panel bottom = new() { Dock = DockStyle.Bottom, Height = 92, BackColor = Bar };
     private readonly Panel video = new() { Dock = DockStyle.Fill, BackColor = Color.Black };
@@ -303,7 +303,7 @@ internal sealed class NativePlayerView : Panel
             Size = new Size(text ? 52 : 40, 36), Margin = new Padding(2, 0, 2, 0), TabStop = false, AccessibleName = label, Cursor = Cursors.Hand
         };
         button.FlatAppearance.BorderSize = 0;
-        button.FlatAppearance.MouseOverBackColor = Color.FromArgb(48, 52, 44);
+        button.FlatAppearance.MouseOverBackColor = Color.FromArgb(47, 44, 52);
         button.Click += (_, _) => { action(); ShowControls(); };
         new ToolTip().SetToolTip(button, label);
         return button;

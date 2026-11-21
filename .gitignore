@@ -10,12 +10,13 @@ playwright-report/
 .DS_Store
 /Library/
 
-NovaStream.app/
+UmbraStream.app/
 apps/windows/bin/
 apps/windows/obj/
-apps/windows/NovaStream.ico
+apps/windows/UmbraStream.ico
 apps/windows-player/bin/
 apps/windows-player/obj/
 apps/windows-setup/bin/
 apps/windows-setup/obj/
 .claude/
+.wrangler/

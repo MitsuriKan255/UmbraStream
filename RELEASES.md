@@ -1,6 +1,12 @@
-# NovaStream release notes
+# UmbraStream release notes
 
-English notes for each version. They are published as the description of each release in NovaStream-Downloads.
+English notes for each version. They are published as the description of each release in UmbraStream-Downloads (NovaStream-Downloads before 0.6.0, when UmbraStream was called NovaStream).
+
+## 0.6.0
+
+- **NovaStream is now UmbraStream.** The apps (UmbraStream Server and UmbraStream Player), the icon, the intro and the installers have the new name. Downloads now live in UmbraStream-Downloads.
+- New light purple theme in the web app, the Player and the installers, replacing the green one.
+- Updating keeps your accounts, libraries, progress, saved servers and sessions. On Mac, apps installed as NovaStream rename themselves to UmbraStream the first time you open them; on Windows, the Start menu and desktop shortcuts are renamed.
 
 ## 0.5.4
 

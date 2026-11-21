@@ -35,14 +35,14 @@ function OpeningIntro() {
     return () => window.clearTimeout(timer);
   }, [visible]);
   return visible ? <div className="opening-intro" aria-hidden="true">
-    <div className="opening-mark"><img src="/nova.svg" alt="" /><strong>NovaStream</strong></div>
+    <div className="opening-mark"><img src="/umbra.svg" alt="" /><strong>UmbraStream</strong></div>
   </div> : null;
 }
 class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   render() {
-    return this.state.failed ? <main className="app-message"><Brand /><Message retry={() => location.reload()}>Algo falló al mostrar NovaStream.</Message></main> : this.props.children;
+    return this.state.failed ? <main className="app-message"><Brand /><Message retry={() => location.reload()}>Algo falló al mostrar UmbraStream.</Message></main> : this.props.children;
   }
 }
 
@@ -132,7 +132,7 @@ function Shell({ account, update, changeAccount, logout }: { account: User; upda
     <div className="workspace">
       <header className="topbar">
         <div className="nav-glass">
-          <Link className="top-brand" to="/" aria-label="NovaStream, inicio"><Brand /></Link>
+          <Link className="top-brand" to="/" aria-label="UmbraStream, inicio"><Brand /></Link>
           <nav className="desktop-navigation" aria-label="Navegación principal">
             <NavLink to="/" end>Inicio</NavLink>
             <NavLink to="/explorar">Explorar</NavLink>

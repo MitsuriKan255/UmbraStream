@@ -13,9 +13,9 @@
   --line: #292929;
   --text: #f5f5f5;
   --muted: #a6a6a6;
-  --accent: #d6fa86;
-  --accent-strong: #e5ffa9;
-  --green: #86e2b5;
+  --accent: #c4a4fb;
+  --accent-strong: #d7c1fc;
+  --green: #caa4e9;
   --danger: #ffacb9;
 }
 
@@ -215,7 +215,7 @@ input:not([type="range"]):not([type="checkbox"]), select, textarea { min-height:
 .confirm-box p { color: #ffd4de; }
 .status-chip { display: inline-flex; border: 1px solid #414141; border-radius: 24px; padding: 5px 8px; white-space: nowrap; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: #bcbcbc; }
 .status-chip i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.status-chip.completed { color: #99ecd0; background: #19352f; border-color: #30645b; }
+.status-chip.completed { color: #d6b3f1; background: #291935; border-color: #4f3064; }
 .status-chip.failed { color: #ffc0d1; background: #3d2232; border-color: #854358; }
 .status-chip.running, .status-chip.queued { color: #dfd0ff; background: #302648; border-color: #6d5a96; }
 .status-chip.completed_with_errors { color: #ffdf9f; background: #392e24; border-color: #7d613e; }
@@ -238,7 +238,7 @@ progress { max-width: 100%; accent-color: var(--accent); }
 .auth-orbit > span { width: 78%; max-width: 510px; aspect-ratio: 1; position: absolute; border: 1px solid #aeaeae49; border-radius: 50%; }
 .auth-orbit > span:nth-child(2) { width: 64%; max-width: 418px; border-color: #b5b5b56a; }
 .auth-orbit > span:nth-child(3) { width: 49%; max-width: 321px; border-color: #b5b5b584; }
-.nova-core { width: 38%; max-width: 258px; aspect-ratio: 1; background: #bbbbbb; mask: url('/nova.svg') center / contain no-repeat; border-radius: 28%; transform: rotate(-11deg); box-shadow: 0 0 120px #a9a9a988; background: url('/nova.svg') center / cover no-repeat; }
+.nova-core { width: 38%; max-width: 258px; aspect-ratio: 1; background: #bbbbbb; mask: url('/umbra.svg') center / contain no-repeat; border-radius: 28%; transform: rotate(-11deg); box-shadow: 0 0 120px #a9a9a988; background: url('/umbra.svg') center / cover no-repeat; }
 .auth-content { padding: 33px 26px; display: grid; place-items: center; min-width: 0; }
 .auth-card { display: grid; gap: 11px; width: min(100%,390px); }
 .auth-card h1 { font-size: clamp(29px,3.5vw,45px); line-height: 1.05; font-weight: 730; }

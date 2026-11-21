@@ -1,6 +1,6 @@
 #!/bin/sh
-# Crea el instalador de macOS con NovaStream Server y NovaStream Player.
-# Uso: sh scripts/build-pkg.sh <NovaStream.app del servidor> <NovaStream Player.app> <versión> <salida.pkg>
+# Crea el instalador de macOS con UmbraStream Server y UmbraStream Player.
+# Uso: sh scripts/build-pkg.sh <UmbraStream.app del servidor> <UmbraStream Player.app> <versión> <salida.pkg>
 set -eu
 
 server="$1"; player="$2"; version="$3"; output="$4"
@@ -10,8 +10,8 @@ trap 'rm -rf "$work"' EXIT HUP INT TERM
 
 payload="$work/payload/Applications"
 mkdir -p "$payload" "$work/scripts" "$work/resources"
-/usr/bin/ditto "$server" "$payload/NovaStream Server.app"
-/usr/bin/ditto "$player" "$payload/NovaStream Player.app"
+/usr/bin/ditto "$server" "$payload/UmbraStream Server.app"
+/usr/bin/ditto "$player" "$payload/UmbraStream Player.app"
 cp "$root/scripts/pkg/preinstall" "$root/scripts/pkg/postinstall" "$work/scripts/"
 chmod 755 "$work/scripts/preinstall" "$work/scripts/postinstall"
 for page in welcome conclusion; do
@@ -28,12 +28,12 @@ while [ "$index" -lt "$count" ]; do
 done
 
 /usr/bin/pkgbuild --root "$work/payload" --install-location / --component-plist "$work/components.plist" \
-    --scripts "$work/scripts" --identifier local.novastream.installer --version "$version" "$work/NovaStream.pkg" >/dev/null
+    --scripts "$work/scripts" --identifier local.novastream.installer --version "$version" "$work/UmbraStream.pkg" >/dev/null
 
 cat > "$work/distribution.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
-    <title>NovaStream $version</title>
+    <title>UmbraStream $version</title>
     <welcome file="welcome.html" mime-type="text/html"/>
     <conclusion file="conclusion.html" mime-type="text/html"/>
     <options customize="never" require-scripts="false" hostArchitectures="arm64"/>
@@ -43,7 +43,7 @@ cat > "$work/distribution.xml" <<XML
     </volume-check>
     <choices-outline><line choice="novastream"/></choices-outline>
     <choice id="novastream" visible="false"><pkg-ref id="local.novastream.installer"/></choice>
-    <pkg-ref id="local.novastream.installer" version="$version" onConclusion="none">NovaStream.pkg</pkg-ref>
+    <pkg-ref id="local.novastream.installer" version="$version" onConclusion="none">UmbraStream.pkg</pkg-ref>
 </installer-gui-script>
 XML
 

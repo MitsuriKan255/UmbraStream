@@ -1,14 +1,14 @@
-NovaStream {{version}} para macOS
+UmbraStream {{version}} para macOS
 ============================
 
 Requiere un Mac con Apple Silicon y macOS 13.5 o posterior. Los Mac con Intel pueden seguir usando la 0.3.9, la última versión compatible.
 
-1. Extrae la carpeta completa y abre NovaStream.app.
-2. Busca el icono de NovaStream en la barra de menús.
+1. Extrae la carpeta completa y abre UmbraStream.app.
+2. Busca el icono de UmbraStream en la barra de menús.
 3. Elige «Abrir en navegador» o «Abrir como app». Para esta última opción necesitas Chrome o Chromium.
 4. Crea tu cuenta de administrador cuando se abra la configuración inicial. Luego añade tus propias carpetas multimedia.
 
-Otros dispositivos de tu red (otro ordenador, el móvil o la tele) pueden conectarse a NovaStream. Las direcciones aparecen en Administración → General → Acceso desde la red local, donde también puedes desactivarlo. Si macOS pregunta si permites conexiones entrantes, acéptalo.
+Otros dispositivos de tu red (otro ordenador, el móvil o la tele) pueden conectarse a UmbraStream. Las direcciones aparecen en Administración → General → Acceso desde la red local, donde también puedes desactivarlo. Si macOS pregunta si permites conexiones entrantes, acéptalo.
 
 La app incluye Node.js y el servidor. Si FFmpeg y FFprobe no están instalados, el primer arranque descarga una versión verificada desde el repositorio de Jellyfin. Necesita internet en ese caso. «Mostrar logs» permite comprobar el estado.
 
@@ -16,11 +16,11 @@ Los datos, el perfil del navegador y los logs se guardan en ~/Library/Applicatio
 
 Esta edición está firmada localmente y no lleva notarización de Apple. Si macOS pide autorización, verifica que la copia procede de quien te la envió y revisa Ajustes del Sistema → Privacidad y seguridad.
 
-Si macOS dice que la app «está dañada» o no deja abrirla, quítale la cuarentena desde Terminal, cambiando la ruta por la de tu NovaStream.app:
+Si macOS dice que la app «está dañada» o no deja abrirla, quítale la cuarentena desde Terminal, cambiando la ruta por la de tu UmbraStream.app:
 
-    xattr -dr com.apple.quarantine /Applications/NovaStream.app
+    xattr -dr com.apple.quarantine /Applications/UmbraStream.app
 
-También puedes escribir «xattr -dr com.apple.quarantine » con un espacio al final, arrastrar NovaStream.app a la ventana de Terminal y pulsar Intro.
+También puedes escribir «xattr -dr com.apple.quarantine » con un espacio al final, arrastrar UmbraStream.app a la ventana de Terminal y pulsar Intro.
 
 Desde el menú «Buscar actualizaciones» puedes comprobar las novedades y pulsar «Actualizar y reiniciar» para instalar la versión nueva.
 

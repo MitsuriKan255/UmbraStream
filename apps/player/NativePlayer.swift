@@ -2,7 +2,7 @@ import AppKit
 import OpenGL.GL3
 import QuartzCore
 
-// Reproductor nativo de NovaStream Player basado en libmpv.
+// Reproductor nativo de UmbraStream Player basado en libmpv.
 // libmpv se carga en tiempo de ejecución desde Contents/Frameworks: si falta, la app sigue funcionando y la web usa su reproductor.
 
 // MARK: - API de libmpv
@@ -82,7 +82,7 @@ private let glProcAddress: @convention(c) (UnsafeMutableRawPointer?, UnsafePoint
 
 // MARK: - Motor
 
-/// Un único núcleo de mpv para toda la app. Se crea al primer uso y vive hasta que se cierra NovaStream Player.
+/// Un único núcleo de mpv para toda la app. Se crea al primer uso y vive hasta que se cierra UmbraStream Player.
 @MainActor
 final class MpvEngine {
     static var available: Bool { Mpv.shared != nil }

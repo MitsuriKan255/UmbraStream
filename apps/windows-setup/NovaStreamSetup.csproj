@@ -8,10 +8,10 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <ApplicationIcon>../windows/NovaStream.ico</ApplicationIcon>
-    <AssemblyName>Instalar NovaStream</AssemblyName>
+    <ApplicationIcon>../windows/UmbraStream.ico</ApplicationIcon>
+    <AssemblyName>Instalar UmbraStream</AssemblyName>
     <RootNamespace>NovaStreamSetup</RootNamespace>
-    <Version>0.5.4</Version>
+    <Version>0.6.0</Version>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>

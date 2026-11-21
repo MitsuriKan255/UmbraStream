@@ -10,7 +10,7 @@ export const kindIcons = { movie: Film, show: TvMinimal, music: AudioLines, phot
 const mediaIcons = { movie: Film, extra: Film, show: TvMinimal, episode: Clapperboard, album: AudioLines, track: AudioLines, gallery: Image, photo: Image };
 
 export function Brand() {
-  return <span className="brand"><img src="/nova.svg" alt="" width="34" height="34" /><strong>Nova<span>Stream</span></strong></span>;
+  return <span className="brand"><img src="/umbra.svg" alt="" width="34" height="34" /><strong>Umbra<span>Stream</span></strong></span>;
 }
 
 export function AccountAvatar({ account, avatar, large = false }: { account: User; avatar?: string | null; large?: boolean }) {

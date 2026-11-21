@@ -294,7 +294,7 @@ export function Home({ account, preferences }: { account: User; preferences?: Us
     {(error || dismissalError) && <Message retry={refresh}>{error || dismissalError}</Message>}
     {hero && <Featured items={featured} active={hero} change={setSelected} dismiss={item => void dismiss(item)} backdrops={preferences?.backdrops !== false} />}
     {!data.libraries.length && <section className="feature-hero welcome-hero">
-      <div className="welcome-art" aria-hidden="true"><img src="/nova.svg" alt="" /><i /><i /><i /></div>
+      <div className="welcome-art" aria-hidden="true"><img src="/umbra.svg" alt="" /><i /><i /><i /></div>
       <div className="hero-copy"><h1>Hola, {account.name.split(' ')[0]}.</h1>
         <p>{account.role === 'admin' ? 'Añade una biblioteca para ver aquí tu colección.' : 'Las bibliotecas disponibles aparecerán aquí.'}</p>
         {account.role === 'admin' && <Link className="button primary" to="/admin/bibliotecas?crear=1"><Plus size={17} /> Crear biblioteca</Link>}

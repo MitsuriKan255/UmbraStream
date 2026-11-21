@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace NovaStream;
+namespace UmbraStream;
 
 // Closing the job also terminates descendants that outlive the original process.
 internal sealed class ChildGroup : IDisposable

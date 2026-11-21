@@ -68,7 +68,7 @@ final class UpdateProgress {
     private let label = NSTextField(labelWithString: "")
 
     init() {
-        panel.title = "Actualizaciones de NovaStream"
+        panel.title = "Actualizaciones de UmbraStream"
         let indicator = NSProgressIndicator()
         indicator.style = .spinning
         indicator.controlSize = .small

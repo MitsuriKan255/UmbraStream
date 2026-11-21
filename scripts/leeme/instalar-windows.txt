@@ -1,14 +1,14 @@
-NovaStream {{version}} para Windows 11
+UmbraStream {{version}} para Windows 11
 =====================================
 
 Funciona en equipos con procesador Intel o AMD.
 
-1. Haz doble clic en «Instalar NovaStream.exe». Si Windows muestra «Windows protegió su PC», pulsa «Más información» y «Ejecutar de todas formas»: el instalador no lleva firma digital.
+1. Haz doble clic en «Instalar UmbraStream.exe». Si Windows muestra «Windows protegió su PC», pulsa «Más información» y «Ejecutar de todas formas»: el instalador no lleva firma digital.
 2. Elige qué instalar y pulsa Instalar. No hace falta ser administrador.
-   - NovaStream Server: el servidor. Aparece como un icono junto al reloj. La primera vez crearás tu cuenta de administrador y añadirás tus carpetas.
-   - NovaStream Player: la app para ver tu biblioteca sin navegador. En este PC, «Abrir como app» del icono del servidor la abre ya conectada. En otro PC, escribe la dirección que aparece en Administración → General.
-3. Encontrarás las dos apps en el menú Inicio. Para desinstalarlas, ve a Configuración → Aplicaciones → Aplicaciones instaladas → NovaStream.
+   - UmbraStream Server: el servidor. Aparece como un icono junto al reloj. La primera vez crearás tu cuenta de administrador y añadirás tus carpetas.
+   - UmbraStream Player: la app para ver tu biblioteca sin navegador. En este PC, «Abrir como app» del icono del servidor la abre ya conectada. En otro PC, escribe la dirección que aparece en Administración → General.
+3. Encontrarás las dos apps en el menú Inicio. Para desinstalarlas, ve a Configuración → Aplicaciones → Aplicaciones instaladas → UmbraStream.
 
 Si el Firewall de Windows pregunta por Node.js, permite el acceso en redes privadas para que otros dispositivos de tu casa puedan conectarse.
 
-Las dos apps te avisan cuando hay una versión nueva y se actualizan con «Actualizar y reiniciar». Si ya tenías NovaStream, se actualiza y se conservan tus cuentas, bibliotecas y progreso. Los datos están en %LOCALAPPDATA%\NovaStream.
+Las dos apps te avisan cuando hay una versión nueva y se actualizan con «Actualizar y reiniciar». Si ya tenías UmbraStream, se actualiza y se conservan tus cuentas, bibliotecas y progreso. Los datos están en %LOCALAPPDATA%\NovaStream.

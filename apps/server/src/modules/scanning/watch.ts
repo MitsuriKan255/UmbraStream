@@ -16,7 +16,7 @@ export class FolderWatches {
   refresh() {
     if (this.closed) return;
     const refresh = (this.refreshWork ?? Promise.resolve()).then(() => this.sync()).catch(() => {
-      console.error('NovaStream: no se pudo actualizar la vigilancia de carpetas.');
+      console.error('UmbraStream: no se pudo actualizar la vigilancia de carpetas.');
     }).finally(() => { if (this.refreshWork === refresh) this.refreshWork = undefined; });
     this.refreshWork = refresh;
   }

@@ -23,7 +23,7 @@ export function Auth({ setup, tokenRequired, onLogin }: { setup: boolean; tokenR
     finally { setBusy(false); }
   }
   return <main className="auth-layout">
-    <section className="auth-visual" aria-label="NovaStream">
+    <section className="auth-visual" aria-label="UmbraStream">
       <Brand />
       <div className="auth-orbit" aria-hidden="true"><span /><span /><span /><div className="nova-core" /></div>
       <div className="auth-visual-text"><h2>Tu colección,<br />en una sola pantalla.</h2><p>Películas, series, música y fotos de tu servidor personal.</p></div>
@@ -32,7 +32,7 @@ export function Auth({ setup, tokenRequired, onLogin }: { setup: boolean; tokenR
       <div className="auth-card">
         <div className="auth-mobile-brand"><Brand /></div>
         <span className="auth-symbol"><ShieldCheck size={23} strokeWidth={1.7} /></span>
-        <h1>{setup ? 'Configura NovaStream' : 'Inicia sesión'}</h1>
+        <h1>{setup ? 'Configura UmbraStream' : 'Inicia sesión'}</h1>
         <p>{setup ? 'Crea la cuenta de administrador de tu servidor.' : 'Accede a tu biblioteca personal.'}</p>
         <form onSubmit={submit} className="form-stack">
           {setup && <label>Nombre<input name="name" required maxLength={80} autoComplete="name" placeholder="Tu nombre" /></label>}

@@ -4,7 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
 
-namespace NovaStream;
+namespace UmbraStream;
 
 internal static class Program
 {
@@ -12,15 +12,16 @@ internal static class Program
     private static void Main()
     {
         ApplicationConfiguration.Initialize();
+        Rebrand.Migrate("Server");
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
         {
-            MessageBox.Show("Esta edición de NovaStream requiere Windows 11.", "NovaStream");
+            MessageBox.Show("Esta edición de UmbraStream requiere Windows 11.", "UmbraStream");
             return;
         }
-        using var instance = new Mutex(true, @"Local\NovaStream.PortableTray", out var first);
+        using var instance = new Mutex(true, @"Local\UmbraStream.PortableTray", out var first);
         if (!first)
         {
-            MessageBox.Show("NovaStream ya está abierto. Busca su icono en la bandeja del sistema.", "NovaStream");
+            MessageBox.Show("UmbraStream ya está abierto. Busca su icono en la bandeja del sistema.", "UmbraStream");
             return;
         }
         try
@@ -28,7 +29,7 @@ internal static class Program
             using var tray = new Tray();
             Application.Run(tray);
         }
-        catch (Exception error) { MessageBox.Show(error.Message, "NovaStream", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception error) { MessageBox.Show(error.Message, "UmbraStream", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 }
 
@@ -37,7 +38,7 @@ internal sealed record Preferences(int Port = 4330, string Browser = "");
 internal sealed class Tray : ApplicationContext
 {
     private const string EdgeExecutable = @"Microsoft\Edge\Application\msedge.exe";
-    private const string ReleasesUrl = "https://github.com/MitsuriKan255/NovaStream-Downloads/releases";
+    private const string ReleasesUrl = "https://github.com/MitsuriKan255/UmbraStream-Downloads/releases";
     private readonly string root = Path.Combine(AppContext.BaseDirectory, "runtime");
     private readonly string state = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NovaStream");
     private readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = TimeSpan.FromSeconds(2) };
@@ -49,7 +50,7 @@ internal sealed class Tray : ApplicationContext
     private readonly ToolStripMenuItem restart = new("Reiniciar servidor");
     private readonly ToolStripMenuItem preferencesItem = new("Preferencias…");
     private readonly ToolStripMenuItem updates = new("Buscar actualizaciones");
-    private readonly ToolStripMenuItem quit = new("Salir de NovaStream");
+    private readonly ToolStripMenuItem quit = new("Salir de UmbraStream");
     private readonly System.Windows.Forms.Timer timer = new() { Interval = 800 };
     private readonly System.Windows.Forms.Timer updateTimer = new() { Interval = 60_000 };
     private string? availableVersion;
@@ -78,7 +79,7 @@ internal sealed class Tray : ApplicationContext
         menu.Items.AddRange([status, new ToolStripSeparator(), browser, webApp,
             new ToolStripMenuItem("Mostrar logs", null, (_, _) => ShowLogs()), restart, new ToolStripSeparator(), preferencesItem,
             updates, quit]);
-        tray = new NotifyIcon { Text = "NovaStream", Icon = icon, Visible = true, ContextMenuStrip = menu };
+        tray = new NotifyIcon { Text = "UmbraStream", Icon = icon, Visible = true, ContextMenuStrip = menu };
         browser.Click += (_, _) => OpenBrowser(false);
         webApp.Click += (_, _) => OpenBrowser(true);
         restart.Click += async (_, _) => await Restart();
@@ -97,7 +98,7 @@ internal sealed class Tray : ApplicationContext
         updateStartup?.Report("starting");
         Update("Iniciando servidor…");
         if (Environment.GetCommandLineArgs().Contains("--nova-update-rollback"))
-            tray.ShowBalloonTip(6500, "NovaStream", "La nueva versión no arrancó. Se recuperó la versión anterior.", ToolTipIcon.Warning);
+            tray.ShowBalloonTip(6500, "UmbraStream", "La nueva versión no arrancó. Se recuperó la versión anterior.", ToolTipIcon.Warning);
         timer.Start();
     }
 
@@ -132,7 +133,7 @@ internal sealed class Tray : ApplicationContext
     private void Update(string text)
     {
         status.Text = text;
-        tray.Text = "NovaStream · " + text;
+        tray.Text = "UmbraStream · " + text;
         browser.Enabled = webApp.Enabled = ready && !quitting;
         restart.Enabled = preferencesItem.Enabled = !busy && !quitting && !updating;
         restart.Text = ready ? "Reiniciar servidor" : "Iniciar servidor";
@@ -140,7 +141,7 @@ internal sealed class Tray : ApplicationContext
         updates.Enabled = !quitting && !updating;
     }
 
-    private void ShowError(string message) => MessageBox.Show(message, "NovaStream", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    private void ShowError(string message) => MessageBox.Show(message, "UmbraStream", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 
     private async Task Start()
     {
@@ -160,9 +161,9 @@ internal sealed class Tray : ApplicationContext
             finally { portCheck.Stop(); }
 
             var node = Path.Combine(root, "bin", "node.exe");
-            if (!File.Exists(node)) throw new FileNotFoundException("Faltan archivos de NovaStream. Extrae la carpeta Windows completa.");
+            if (!File.Exists(node)) throw new FileNotFoundException("Faltan archivos de UmbraStream. Extrae la carpeta Windows completa.");
             if (File.Exists(Log) && new FileInfo(Log).Length > 2_000_000) File.Move(Log, Path.Combine(state, "server.previous.log"), true);
-            AppendLog("--- NovaStream · " + DateTimeOffset.Now.ToString("O") + " ---");
+            AppendLog("--- UmbraStream · " + DateTimeOffset.Now.ToString("O") + " ---");
             var start = new ProcessStartInfo(node)
             {
                 WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true,
@@ -229,7 +230,7 @@ internal sealed class Tray : ApplicationContext
                 await Quit();
                 return;
             }
-            if (!quitting) tray.ShowBalloonTip(6500, "NovaStream", error.Message, ToolTipIcon.Warning);
+            if (!quitting) tray.ShowBalloonTip(6500, "UmbraStream", error.Message, ToolTipIcon.Warning);
         }
         finally
         {
@@ -319,7 +320,7 @@ internal sealed class Tray : ApplicationContext
         quitting = true;
         updateTimer.Stop();
         startup?.Cancel();
-        Update("Cerrando NovaStream…");
+        Update("Cerrando UmbraStream…");
         try { await Stop(true); }
         finally
         {
@@ -352,7 +353,7 @@ internal sealed class Tray : ApplicationContext
                 Process.Start(new ProcessStartInfo(Address) { UseShellExecute = true })?.Dispose();
                 return;
             }
-            // Con NovaStream Player instalado, «Abrir como app» lo abre ya conectado a este servidor.
+            // Con UmbraStream Player instalado, «Abrir como app» lo abre ya conectado a este servidor.
             using (var player = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Classes\novastream-player\shell\open\command"))
             {
                 if (player?.GetValue("") is string command && command.Length > 0)
@@ -388,7 +389,7 @@ internal sealed class Tray : ApplicationContext
             var notified = File.Exists(NotifiedFile) ? File.ReadAllText(NotifiedFile).Trim() : "";
             if (notified == availableVersion) return;
             File.WriteAllText(NotifiedFile, availableVersion);
-            tray.ShowBalloonTip(10000, "NovaStream " + availableVersion + " disponible", "Haz clic para ver las novedades e instalarla.", ToolTipIcon.Info);
+            tray.ShowBalloonTip(10000, "UmbraStream " + availableVersion + " disponible", "Haz clic para ver las novedades e instalarla.", ToolTipIcon.Info);
         }
         catch (Exception error) when (error is not OutOfMemoryException) { }
     }
@@ -396,7 +397,7 @@ internal sealed class Tray : ApplicationContext
     private void ShowAvailable(string? version)
     {
         availableVersion = version;
-        updates.Text = version is null ? "Buscar actualizaciones" : "Instalar NovaStream " + version + "…";
+        updates.Text = version is null ? "Buscar actualizaciones" : "Instalar UmbraStream " + version + "…";
         updates.Font = new Font(updates.Font, version is null ? FontStyle.Regular : FontStyle.Bold);
     }
 
@@ -417,11 +418,11 @@ internal sealed class Tray : ApplicationContext
             switch (release.State)
             {
                 case "current":
-                    MessageBox.Show("Ya tienes la última versión de NovaStream (" + current + ").", "Actualizaciones");
+                    MessageBox.Show("Ya tienes la última versión de UmbraStream (" + current + ").", "Actualizaciones");
                     return;
                 case "available":
                     if (release.Version is null) throw new InvalidOperationException("La publicación no indica su versión.");
-                    using (var confirmation = new Form { Text = "NovaStream " + release.Version + " disponible",
+                    using (var confirmation = new Form { Text = "UmbraStream " + release.Version + " disponible",
                         AutoScaleMode = AutoScaleMode.Dpi, ClientSize = new Size(520, 301), StartPosition = FormStartPosition.CenterScreen,
                         FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false })
                     {
@@ -437,7 +438,7 @@ internal sealed class Tray : ApplicationContext
                         confirmation.CancelButton = cancel;
                         if (confirmation.ShowDialog() != DialogResult.OK) return;
                     }
-                    progress.Display("Descargando y verificando NovaStream " + release.Version + "…");
+                    progress.Display("Descargando y verificando UmbraStream " + release.Version + "…");
                     var prepared = await command.Request("prepare", Application.ExecutablePath, "windows",
                         current, release.Version, Environment.ProcessId.ToString());
                     progress.Hide();
@@ -445,7 +446,7 @@ internal sealed class Tray : ApplicationContext
                     await Quit();
                     return;
                 case "feed-unavailable":
-                    if (MessageBox.Show("No se pudieron consultar las publicaciones. ¿Quieres abrir las descargas de NovaStream en GitHub?",
+                    if (MessageBox.Show("No se pudieron consultar las publicaciones. ¿Quieres abrir las descargas de UmbraStream en GitHub?",
                         "Actualizaciones", MessageBoxButtons.YesNo) == DialogResult.Yes)
                     {
                         var edge = FindInstalledBrowser(EdgeExecutable);
@@ -471,7 +472,7 @@ internal sealed class Tray : ApplicationContext
     {
         try
         {
-            lock (logLock) { if (!File.Exists(Log)) File.WriteAllText(Log, "NovaStream" + Environment.NewLine); }
+            lock (logLock) { if (!File.Exists(Log)) File.WriteAllText(Log, "UmbraStream" + Environment.NewLine); }
             Process.Start(new ProcessStartInfo(Log) { UseShellExecute = true })?.Dispose();
         }
         catch (Exception error) { ShowError(error.Message); }
@@ -479,7 +480,7 @@ internal sealed class Tray : ApplicationContext
 
     private void ShowPreferences()
     {
-        using var form = new Form { Text = "Preferencias de NovaStream", Icon = icon, StartPosition = FormStartPosition.CenterScreen,
+        using var form = new Form { Text = "Preferencias de UmbraStream", Icon = icon, StartPosition = FormStartPosition.CenterScreen,
             FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false, ClientSize = new Size(620, 200), AutoScaleMode = AutoScaleMode.Dpi };
         using var grid = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16), ColumnCount = 3, RowCount = 4 };
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
@@ -522,7 +523,7 @@ internal sealed class Tray : ApplicationContext
             File.WriteAllText(PrefsFile + ".new", JsonSerializer.Serialize(next));
             File.Move(PrefsFile + ".new", PrefsFile, true);
             prefs = next;
-            if (listenPort != prefs.Port) MessageBox.Show("Reinicia el servidor para aplicar el puerto nuevo.", "NovaStream");
+            if (listenPort != prefs.Port) MessageBox.Show("Reinicia el servidor para aplicar el puerto nuevo.", "UmbraStream");
         }
         catch (Exception error) { ShowError(error.Message); }
     }
@@ -542,5 +543,31 @@ internal sealed class Tray : ApplicationContext
             http.Dispose();
         }
         base.Dispose(disposing);
+    }
+}
+
+/// Las instalaciones actualizadas desde NovaStream conservan sus accesos directos con el nombre anterior: se renombran una vez.
+static class Rebrand
+{
+    public static void Migrate(string app)
+    {
+        foreach (var folder in new[] { Environment.GetFolderPath(Environment.SpecialFolder.Programs), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) })
+        {
+            try
+            {
+                var old = Path.Combine(folder, "NovaStream " + app + ".lnk");
+                var current = Path.Combine(folder, "UmbraStream " + app + ".lnk");
+                if (!File.Exists(old)) continue;
+                if (File.Exists(current)) File.Delete(old); else File.Move(old, current);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\NovaStream", true);
+            if (key?.GetValue("DisplayName") as string == "NovaStream") key.SetValue("DisplayName", "UmbraStream");
+        }
+        catch (Exception) { }
     }
 }

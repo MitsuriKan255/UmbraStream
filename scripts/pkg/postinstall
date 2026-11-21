@@ -1,17 +1,18 @@
 #!/bin/sh
 # Deja las apps a nombre del usuario para que sus actualizaciones automáticas puedan sustituirlas
-# y retira la copia antigua «NovaStream.app» del servidor, que ahora se llama «NovaStream Server.app».
+# y lleva a la papelera las copias con nombres anteriores («NovaStream.app», «NovaStream Server.app», «NovaStream Player.app»).
 user="$(/usr/bin/stat -f%Su /dev/console)"
 [ -n "$user" ] && [ "$user" != root ] || exit 0
 group="$(/usr/bin/id -gn "$user")"
-for app in "/Applications/NovaStream Server.app" "/Applications/NovaStream Player.app"; do
+for app in "/Applications/UmbraStream Server.app" "/Applications/UmbraStream Player.app"; do
     [ -d "$app" ] && /usr/sbin/chown -R "$user:$group" "$app"
 done
-old="/Applications/NovaStream.app"
-if [ -d "$old" ] && [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$old/Contents/Info.plist" 2>/dev/null)" = local.novastream.portable ]; then
-    trash="/Users/$user/.Trash"
-    if [ -d "$trash" ]; then
-        /bin/mv "$old" "$trash/NovaStream $(/bin/date +%Y%m%d-%H%M%S).app" || true
-    fi
-fi
+trash="/Users/$user/.Trash"
+for old in "/Applications/NovaStream.app" "/Applications/NovaStream Server.app" "/Applications/NovaStream Player.app"; do
+    [ -d "$old" ] && [ -d "$trash" ] || continue
+    case "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$old/Contents/Info.plist" 2>/dev/null)" in
+        local.novastream.portable|local.novastream.player)
+            /bin/mv "$old" "$trash/$(/usr/bin/basename "$old" .app) $(/bin/date +%Y%m%d-%H%M%S).app" || true ;;
+    esac
+done
 exit 0

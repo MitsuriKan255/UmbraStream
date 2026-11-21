@@ -7,6 +7,7 @@ import WebKit
 struct NovaStreamPlayer {
     @MainActor
     static func main() {
+        if BundleRename.relaunchIfNeeded(from: "NovaStream Player.app", to: "UmbraStream Player.app") { return }
         let app = NSApplication.shared
         let delegate = PlayerDelegate()
         app.delegate = delegate
@@ -30,7 +31,7 @@ enum ServerAddress {
         set { UserDefaults.standard.set(newValue?.absoluteString, forKey: key) }
     }
 
-    /// Acepta «192.168.1.20», «192.168.1.20:4330» o una URL completa. Sin puerto prueba los de NovaStream.
+    /// Acepta «192.168.1.20», «192.168.1.20:4330» o una URL completa. Sin puerto prueba los de UmbraStream.
     static func candidates(for text: String) -> [URL] {
         var value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if value.isEmpty { return [] }
@@ -53,14 +54,14 @@ enum ServerAddress {
     static var known: [(url: URL, name: String)] {
         (UserDefaults.standard.array(forKey: "NovaServers") as? [[String: String]] ?? []).compactMap { entry in
             guard let text = entry["url"], let url = URL(string: text) else { return nil }
-            return (url, entry["name"] ?? "NovaStream")
+            return (url, entry["name"] ?? "UmbraStream")
         }
     }
 
     static func remember(_ url: URL, name: String?) {
         var list = known.filter { $0.url != url }
         let previous = known.first { $0.url == url }?.name
-        list.insert((url, name ?? previous ?? "NovaStream"), at: 0)
+        list.insert((url, name ?? previous ?? "UmbraStream"), at: 0)
         UserDefaults.standard.set(list.prefix(20).map { ["url": $0.url.absoluteString, "name": $0.name] }, forKey: "NovaServers")
     }
 
@@ -89,7 +90,7 @@ enum ServerAddress {
         if lastStatus == 403 {
             throw Problem.message("El servidor rechazó la conexión. Activa «Acceso desde la red local» en Administración → General.")
         }
-        if lastStatus != nil { throw Problem.message("En esa dirección responde algo que no es un servidor de NovaStream.") }
+        if lastStatus != nil { throw Problem.message("En esa dirección responde algo que no es un servidor de UmbraStream.") }
         throw Problem.message("No se pudo conectar. Comprueba la dirección y que el servidor esté encendido y en la misma red.")
     }
 }
@@ -138,7 +139,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1280, height: 800),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
-        window.title = "NovaStream"
+        window.title = "UmbraStream"
         window.titlebarAppearsTransparent = true
         // La cabecera de la web ocupa la franja del título: el texto se oculta para no taparla.
         window.titleVisibility = .hidden
@@ -192,13 +193,13 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
             // Servidores guardados antes de que existiera la lista: se pregunta el nombre en segundo plano.
             Task { if let found = try? await ServerAddress.check(base.absoluteString), found.url == base, server == base { ServerAddress.remember(base, name: found.name) } }
         }
-        window.title = "NovaStream · " + (base.host ?? "")
+        window.title = "UmbraStream · " + (base.host ?? "")
         webView.load(URLRequest(url: base))
     }
 
     private func showConnect(error: String? = nil) {
         server = nil
-        window.title = "NovaStream Player"
+        window.title = "UmbraStream Player"
         guard let page = Bundle.main.url(forResource: "connect", withExtension: "html") else { return }
         let address = ServerAddress.saved.map { [$0.host, $0.port.map(String.init)].compactMap { $0 }.joined(separator: ":") } ?? ""
         pendingConnectMessage = (address, error)
@@ -380,7 +381,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
         let panel = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 700),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false
-        panel.title = "NovaStream"
+        panel.title = "UmbraStream"
         panel.appearance = NSAppearance(named: .darkAqua)
         panel.contentView = popup
         panel.center()
@@ -451,13 +452,13 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
         }
         let update = item("Buscar actualizaciones…", #selector(checkForUpdates), target: self)
         updateItem = update
-        submenu("NovaStream Player", [
-            item("Acerca de NovaStream Player", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+        submenu("UmbraStream Player", [
+            item("Acerca de UmbraStream Player", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
             update, .separator(),
-            item("Ocultar NovaStream Player", #selector(NSApplication.hide(_:)), "h"),
+            item("Ocultar UmbraStream Player", #selector(NSApplication.hide(_:)), "h"),
             item("Ocultar otros", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
             .separator(),
-            item("Salir de NovaStream Player", #selector(NSApplication.terminate(_:)), "q")
+            item("Salir de UmbraStream Player", #selector(NSApplication.terminate(_:)), "q")
         ])
         submenu("Edición", [
             item("Deshacer", Selector(("undo:")), "z"), item("Rehacer", Selector(("redo:")), "z", [.command, .shift]), .separator(),
@@ -494,7 +495,7 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
     private func show(_ error: Error) {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "NovaStream Player"
+        alert.messageText = "UmbraStream Player"
         alert.informativeText = error.localizedDescription
         alert.runModal()
     }
@@ -516,14 +517,14 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
 
     private func checkInBackground() async {
         guard let release = try? await updater.latest() else { return }
-        updateItem?.title = "Instalar NovaStream Player " + release.version + "…"
+        updateItem?.title = "Instalar UmbraStream Player " + release.version + "…"
         let defaults = UserDefaults.standard
         guard defaults.string(forKey: "NovaNotifiedVersion") != release.version else { return }
         defaults.set(release.version, forKey: "NovaNotifiedVersion")
         let center = UNUserNotificationCenter.current()
         guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
         let content = UNMutableNotificationContent()
-        content.title = "NovaStream Player " + release.version + " disponible"
+        content.title = "UmbraStream Player " + release.version + " disponible"
         content.body = "Pulsa para ver las novedades e instalarla."
         try? await center.add(UNNotificationRequest(identifier: "update-" + release.version, content: content, trigger: nil))
     }
@@ -545,12 +546,12 @@ final class PlayerDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, W
                 guard let release = try await updater.latest() else {
                     let alert = NSAlert()
                     alert.messageText = "Ya tienes la última versión"
-                    alert.informativeText = "NovaStream Player " + PlayerUpdater.currentVersion
+                    alert.informativeText = "UmbraStream Player " + PlayerUpdater.currentVersion
                     alert.runModal()
                     return
                 }
                 let alert = NSAlert()
-                alert.messageText = "NovaStream Player " + release.version + " disponible"
+                alert.messageText = "UmbraStream Player " + release.version + " disponible"
                 alert.informativeText = "Versión instalada " + PlayerUpdater.currentVersion
                 if !release.notes.isEmpty {
                     let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 390, height: 150))
@@ -589,7 +590,7 @@ struct PlayerRelease {
 }
 
 final class PlayerUpdater: Sendable {
-    static let repository = "MitsuriKan255/NovaStream-Downloads"
+    static let repository = "MitsuriKan255/UmbraStream-Downloads"
     static var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0" }
 
     private static func parts(_ version: String) -> [Int]? {
@@ -606,11 +607,11 @@ final class PlayerUpdater: Sendable {
     func latest() async throws -> PlayerRelease? {
         var request = URLRequest(url: URL(string: "https://api.github.com/repos/" + Self.repository + "/releases?per_page=100")!, timeoutInterval: 15)
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("NovaStream-Player-Updater", forHTTPHeaderField: "User-Agent")
+        request.setValue("UmbraStream-Player-Updater", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200,
               let releases = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] else {
-            throw Problem.message("No se pudieron consultar las publicaciones de NovaStream.")
+            throw Problem.message("No se pudieron consultar las publicaciones de UmbraStream.")
         }
         var best: PlayerRelease?
         for release in releases where release["draft"] as? Bool == false {
@@ -618,7 +619,7 @@ final class PlayerUpdater: Sendable {
             let version = String(tag.dropFirst())
             guard Self.parts(version) != nil, Self.newer(version, than: Self.currentVersion),
                   best.map({ Self.newer(version, than: $0.version) }) ?? true else { continue }
-            let name = "NovaStream-" + version + "-Player-macOS.zip"
+            let name = "UmbraStream-" + version + "-Player-macOS.zip"
             let expected = "https://github.com/" + Self.repository + "/releases/download/" + tag + "/" + name
             guard let asset = (release["assets"] as? [[String: Any]])?.first(where: { $0["name"] as? String == name && $0["state"] as? String == "uploaded" }),
                   asset["browser_download_url"] as? String == expected, let url = URL(string: expected),
@@ -635,7 +636,7 @@ final class PlayerUpdater: Sendable {
         let target = Bundle.main.bundleURL
         let fm = FileManager.default
         guard fm.isWritableFile(atPath: target.deletingLastPathComponent().path) else {
-            throw Problem.message("No se puede actualizar en esta carpeta. Mueve NovaStream Player a Aplicaciones.")
+            throw Problem.message("No se puede actualizar en esta carpeta. Mueve UmbraStream Player a Aplicaciones.")
         }
         let work = try fm.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: target, create: true)
         defer { try? fm.removeItem(at: work) }
@@ -702,5 +703,27 @@ final class WindowDragArea: NSView {
             return
         }
         window.performDrag(with: event)
+    }
+}
+
+/// Las copias actualizadas desde NovaStream conservan el nombre antiguo del paquete. La primera vez que se abren
+/// fuera de una actualización se renombran y se vuelven a abrir con el nombre nuevo.
+enum BundleRename {
+    static func relaunchIfNeeded(from old: String, to new: String) -> Bool {
+        let current = Bundle.main.bundleURL
+        let arguments = CommandLine.arguments.dropFirst()
+        guard current.lastPathComponent == old, !arguments.contains(where: { $0.hasPrefix("--nova-update") }) else { return false }
+        let target = current.deletingLastPathComponent().appendingPathComponent(new)
+        let fm = FileManager.default
+        guard !fm.fileExists(atPath: target.path), fm.isWritableFile(atPath: current.deletingLastPathComponent().path) else { return false }
+        do { try fm.moveItem(at: current, to: target) } catch { return false }
+        let open = Process()
+        open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        open.arguments = ["-n", target.path] + (arguments.isEmpty ? [] : ["--args"] + arguments)
+        do { try open.run() } catch {
+            try? fm.moveItem(at: target, to: current)
+            return false
+        }
+        return true
     }
 }

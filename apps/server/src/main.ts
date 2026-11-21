@@ -33,6 +33,6 @@ try {
   await app.listen({ port: config.PORT, host: config.HOST });
 } catch (error) {
   console.error(error instanceof Error && error.message.startsWith('Configuración') ? error.message :
-    'No se pudo iniciar NovaStream. Comprueba el puerto, la carpeta de datos y npm run db:migrate.');
+    'No se pudo iniciar UmbraStream. Comprueba el puerto, la carpeta de datos y npm run db:migrate.');
   process.exit(1);
 }

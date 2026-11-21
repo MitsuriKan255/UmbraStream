@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Text.Json;
 
-namespace NovaStream;
+namespace UmbraStream;
 
 internal sealed record UpdateReply(string? State, string? Version, string? Notes, string? Error, string? Work, string? Node, string? Script);
 
@@ -47,7 +47,7 @@ internal sealed class UpdateProgress : Form
 
     public UpdateProgress()
     {
-        Text = "Actualizaciones de NovaStream";
+        Text = "Actualizaciones de UmbraStream";
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(390, 86);
         FormBorderStyle = FormBorderStyle.FixedDialog;

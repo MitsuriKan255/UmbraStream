@@ -1,27 +1,27 @@
-# NovaStream
+# UmbraStream
 
-![Fotograma de la intro de NovaStream](docs/images/novastream-intro.png)
+![Fotograma de la intro de UmbraStream](docs/images/umbrastream-intro.png)
 
-NovaStream es un **servidor multimedia personal autoalojado** para películas, series, música y fotos. Organiza tus carpetas en bibliotecas, guarda el progreso de cada cuenta y permite reproducir desde el navegador o desde una ventana de aplicación.
+UmbraStream es un **servidor multimedia personal autoalojado** para películas, series, música y fotos. Organiza tus carpetas en bibliotecas, guarda el progreso de cada cuenta y permite reproducir desde el navegador o desde una ventana de aplicación.
 
-[Descargas y notas de versión](https://github.com/MitsuriKan255/NovaStream-Downloads/releases) · [Guía técnica](docs/DESARROLLO.md) · [Cambios por versión](CHANGELOG.md)
+[Descargas y notas de versión](https://github.com/MitsuriKan255/UmbraStream-Downloads/releases) · [Guía técnica](docs/DESARROLLO.md) · [Cambios por versión](CHANGELOG.md)
 
 ## Instalar
 
-Descarga el instalador de tu sistema desde las [releases de NovaStream-Downloads](https://github.com/MitsuriKan255/NovaStream-Downloads/releases/latest). Instala dos apps:
+Descarga el instalador de tu sistema desde las [releases de UmbraStream-Downloads](https://github.com/MitsuriKan255/UmbraStream-Downloads/releases/latest). Instala dos apps:
 
-- **NovaStream Server**: el servidor. Aparece en la barra de menús de macOS o junto al reloj en Windows.
-- **NovaStream Player**: la app para ver tu biblioteca sin navegador, en el mismo equipo o en otro. Escribe la dirección del servidor, inicia sesión y la app recordará los dos. En el equipo del servidor, **Abrir como app** abre el Player ya conectado.
+- **UmbraStream Server**: el servidor. Aparece en la barra de menús de macOS o junto al reloj en Windows.
+- **UmbraStream Player**: la app para ver tu biblioteca sin navegador, en el mismo equipo o en otro. Escribe la dirección del servidor, inicia sesión y la app recordará los dos. En el equipo del servidor, **Abrir como app** abre el Player ya conectado.
 
 | Sistema | Instalador | Requisitos |
 | --- | --- | --- |
-| macOS | `NovaStream-…-macOS.pkg` | Apple Silicon, macOS 13.5 o posterior. Instala las apps en Aplicaciones. |
-| Windows | `NovaStream-…-Windows-Setup.exe` | Windows 11 x64, Intel o AMD. Instala en tu usuario, con accesos en el menú Inicio, sin permisos de administrador. |
+| macOS | `UmbraStream-…-macOS.pkg` | Apple Silicon, macOS 13.5 o posterior. Instala las apps en Aplicaciones. |
+| Windows | `UmbraStream-…-Windows-Setup.exe` | Windows 11 x64, Intel o AMD. Instala en tu usuario, con accesos en el menú Inicio, sin permisos de administrador. |
 
 1. Abre el instalador y sigue los pasos.
-2. Abre **NovaStream Server** y crea tu cuenta de administrador en el asistente inicial.
+2. Abre **UmbraStream Server** y crea tu cuenta de administrador en el asistente inicial.
 3. En **Administración → Bibliotecas**, explora las carpetas del servidor o pega sus rutas. Ajusta el escaneo y los proveedores de cada biblioteca. Puedes seguir el proceso desde **Tareas**.
-4. Abre **NovaStream Player**, o usa **Abrir en navegador** desde el icono del servidor.
+4. Abre **UmbraStream Player**, o usa **Abrir en navegador** desde el icono del servidor.
 
 Las distribuciones incluyen el entorno del servidor y escuchan en `http://127.0.0.1:4330` por defecto. Si el equipo carece de FFmpeg y FFprobe, el primer inicio descarga una versión verificada. En caso de incidencia, abre **Mostrar logs** desde el icono.
 
@@ -42,15 +42,15 @@ Las distribuciones incluyen el entorno del servidor y escuchan en `http://127.0.
 
 Puedes comprobar el rendimiento desde **Administración → Reproducción** y **Diagnóstico de vídeo**. La disponibilidad de H.264, HEVC y AV1 hasta 2160p depende de los códecs que admitan el equipo, sus controladores y el navegador. El modo automático puede recurrir a la CPU.
 
-**Mac con Intel.** La 0.3.9 es la última versión para Mac con Intel. Las versiones posteriores solo incluyen Apple Silicon y, si un Mac con Intel intenta actualizar, NovaStream recupera la 0.3.9.
+**Mac con Intel.** La 0.3.9 es la última versión para Mac con Intel. Las versiones posteriores solo incluyen Apple Silicon y, si un Mac con Intel intenta actualizar, UmbraStream recupera la 0.3.9.
 
 **Estado de pruebas.** El arranque limpio se verifica en macOS con Apple Silicon. La compilación de Windows es preliminar y queda pendiente su validación en equipos físicos.
 
 ## Actualizar y conservar los datos
 
-Desde la 0.3.9, el menú **Buscar actualizaciones** consulta las releases públicas de [NovaStream-Downloads](https://github.com/MitsuriKan255/NovaStream-Downloads/releases) y muestra la versión y sus novedades. Pulsa **Actualizar y reiniciar** para descargar el paquete, verificar su huella SHA-256 e instalarlo.
+Desde la 0.3.9, el menú **Buscar actualizaciones** consulta las releases públicas de [UmbraStream-Downloads](https://github.com/MitsuriKan255/UmbraStream-Downloads/releases) y muestra la versión y sus novedades. Pulsa **Actualizar y reiniciar** para descargar el paquete, verificar su huella SHA-256 e instalarlo.
 
-Desde la 0.5.0, NovaStream Server y NovaStream Player comprueban cada día si hay una versión nueva y se actualizan con **Actualizar y reiniciar**, sin volver a descargar el instalador.
+Desde la 0.5.0, UmbraStream Server y UmbraStream Player comprueban cada día si hay una versión nueva y se actualizan con **Actualizar y reiniciar**, sin volver a descargar el instalador.
 
 Los datos de las ediciones descargables se guardan en `~/Library/Application Support/NovaStream` en macOS y `%LOCALAPPDATA%\NovaStream` en Windows. Conserva esas carpetas al actualizar.
 

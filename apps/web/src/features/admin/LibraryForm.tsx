@@ -210,7 +210,7 @@ export function LibraryForm({ item, save, cancel, busy }: { item?: Library; save
             onChange={value => field('episodeImageSources', value)} />}
         </> : <div className="notice">Esta biblioteca usa imágenes locales. Puedes activar los proveedores externos en Metadatos.</div>}
         <div className="library-art-note"><SlidersHorizontal size={17} />
-          <small>NovaStream reconoce archivos como <code>poster.jpg</code>, <code>fanart.jpg</code> y <code>clearlogo.png</code>. Las imágenes elegidas a mano conservan su prioridad.</small>
+          <small>UmbraStream reconoce archivos como <code>poster.jpg</code>, <code>fanart.jpg</code> y <code>clearlogo.png</code>. Las imágenes elegidas a mano conservan su prioridad.</small>
         </div>
         </>}
       </div>}

@@ -19,7 +19,7 @@ final class LogsWindow {
         self.file = file
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 760, height: 470),
                           styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
-        window.title = "NovaStream · Logs del servidor"
+        window.title = "UmbraStream · Logs del servidor"
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 480, height: 280)
         window.contentView = scroll
@@ -83,10 +83,10 @@ final class PreferencesWindow: NSObject {
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 565, height: 340),
                           styleMask: [.titled, .closable], backing: .buffered, defer: false)
         super.init()
-        window.title = "NovaStream · Preferencias"
+        window.title = "UmbraStream · Preferencias"
         window.isReleasedWhenClosed = false
 
-        let heading = NSTextField(labelWithString: "Servidor NovaStream")
+        let heading = NSTextField(labelWithString: "Servidor UmbraStream")
         heading.font = .systemFont(ofSize: 23, weight: .semibold)
         let note = NSTextField(wrappingLabelWithString: "Deja Node.js y Chromium vacíos para detectarlos automáticamente. Los cambios de Node.js se aplican al reiniciar el servidor.")
         note.textColor = .secondaryLabelColor

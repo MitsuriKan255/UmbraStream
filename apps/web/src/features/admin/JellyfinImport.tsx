@@ -51,7 +51,7 @@ export function JellyfinImport({ account }: { account: User }) {
   return <div className="page-stack">
     {!id && <section className="panel page-stack">
       <h2>Traer actividad de Jellyfin</h2>
-      <p>Importa vistos, favoritos y puntos de reanudación de una cuenta cada vez. Revisa qué fichas de NovaStream recibirán los datos.</p>
+      <p>Importa vistos, favoritos y puntos de reanudación de una cuenta cada vez. Revisa qué fichas de UmbraStream recibirán los datos.</p>
       <form className="form-stack" onSubmit={preview}>
         <label>Dirección local de Jellyfin<input type="url" name="url" defaultValue="http://localhost:8096" maxLength={500} required disabled={busy} /></label>
         <div className="form-columns">
@@ -113,7 +113,7 @@ export function JellyfinImport({ account }: { account: User }) {
       <div className="button-row">
         <button className="button primary" disabled={busy || review.counts.matched - skip.length + Object.values(picks).filter(Boolean).length === 0}
           onClick={() => void apply()}><Check size={17} /> {busy ? 'Importando…' : 'Confirmar e importar'}</button>
-        <small className="muted">El progreso más reciente de NovaStream se conserva.</small>
+        <small className="muted">El progreso más reciente de UmbraStream se conserva.</small>
       </div>
     </section>}
   </div>;

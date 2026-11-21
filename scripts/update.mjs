@@ -9,18 +9,18 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
-const repository = 'MitsuriKan255/NovaStream-Downloads';
+const repository = 'MitsuriKan255/UmbraStream-Downloads';
 const releases = 'https://github.com/' + repository + '/releases';
 const api = 'https://api.github.com/repos/' + repository + '/releases';
 // Los nombres de los paquetes no cambian: las versiones ya instaladas los buscan así. «macOS-universal» solo incluye Apple Silicon.
 const platform = {
-  mac: { name: 'macOS-universal', files: ['NovaStream.app'], id: 'local.novastream.portable' },
+  mac: { name: 'macOS-universal', files: ['UmbraStream.app'], id: 'local.novastream.portable' },
   windows: { name: 'Windows-x64', files: ['NovaStream.exe', 'runtime'] }
 };
-// NovaStream Player instalado en el mismo equipo se actualiza junto con el servidor. Tiene además su propio actualizador,
+// UmbraStream Player instalado en el mismo equipo se actualiza junto con el servidor. Tiene además su propio actualizador,
 // para los equipos donde solo está el Player.
 const player = {
-  mac: { name: 'Player-macOS', app: 'NovaStream Player.app', id: 'local.novastream.player', binary: 'Contents/MacOS/NovaStreamPlayer' },
+  mac: { name: 'Player-macOS', app: 'UmbraStream Player.app', id: 'local.novastream.player', binary: 'Contents/MacOS/NovaStreamPlayer' },
   windows: { name: 'Player-Windows-x64', exe: 'NovaStream Player.exe' }
 };
 const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
@@ -38,7 +38,7 @@ function compare(left, right) {
 }
 
 function assetInfo(release, version, type, edition = platform[type].name) {
-  const name = 'NovaStream-' + version + '-' + edition + '.zip';
+  const name = 'UmbraStream-' + version + '-' + edition + '.zip';
   const url = releases + '/download/v' + version + '/' + name;
   const asset = release.assets?.find(item => item.name === name && item.state === 'uploaded');
   if (!asset || asset.browser_download_url !== url || !/^sha256:[a-f0-9]{64}$/.test(asset.digest ?? '')) return null;
@@ -47,7 +47,7 @@ function assetInfo(release, version, type, edition = platform[type].name) {
 }
 
 export function selectUpdate(items, current, type) {
-  if (!versionPattern.test(current) || !Object.hasOwn(platform, type)) throw new Error('Versión de NovaStream desconocida.');
+  if (!versionPattern.test(current) || !Object.hasOwn(platform, type)) throw new Error('Versión de UmbraStream desconocida.');
   const versions = items.flatMap(release => {
     const version = typeof release?.tag_name === 'string' && release.tag_name.startsWith('v') ? release.tag_name.slice(1) : '';
     return release?.draft === false && versionPattern.test(version) ? [{ release, version }] : [];
@@ -60,7 +60,7 @@ export function selectUpdate(items, current, type) {
 
 async function releaseList() {
   const response = await fetch(api + '?per_page=100', {
-    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'NovaStream-Updater' },
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'UmbraStream-Updater' },
     signal: AbortSignal.timeout(15000)
   });
   if (response.status === 404) return null;
@@ -74,10 +74,12 @@ async function check(current, type, items) {
   return items ? selectUpdate(items, current, type) : { state: 'feed-unavailable' };
 }
 
-/** Dónde instala NovaStream Player cada sistema, junto al servidor. */
+/** Dónde instala UmbraStream Player cada sistema, junto al servidor. */
 export function playerLocation(target, type) {
   if (type === 'windows') return [join(dirname(dirname(target)), 'Player', player.windows.exe)];
-  return [...new Set([join(dirname(target), player.mac.app), join('/Applications', player.mac.app)])];
+  // Las copias que aún conservan el nombre anterior (NovaStream Player.app) también se actualizan; se renombran al abrirse.
+  const names = [player.mac.app, 'NovaStream Player.app'];
+  return [...new Set([dirname(target), '/Applications'].flatMap(folder => names.map(name => join(folder, name))))];
 }
 
 /** Paquete del Player publicado en la misma versión que el servidor. */
@@ -140,7 +142,7 @@ async function runningPlayers(path) {
   return result.stdout.split('\n').map(Number).filter(pid => Number.isInteger(pid) && pid > 1);
 }
 
-/** Sustituye NovaStream Player por la versión ya verificada. Si estaba abierto en el Mac, lo cierra y lo vuelve a abrir. */
+/** Sustituye UmbraStream Player por la versión ya verificada. Si estaba abierto en el Mac, lo cierra y lo vuelve a abrir. */
 export async function installPlayer({ path, staged }, type, backup) {
   if (type === 'windows') {
     // Windows deja renombrar un ejecutable abierto: la versión nueva se usa la próxima vez que se abra el Player,
@@ -209,14 +211,14 @@ async function extract(archive, destination, type, expectedVersion) {
     await access(join(destination, 'runtime', 'bin', 'node.exe'));
   } else {
     await run('/usr/bin/ditto', ['-x', '-k', archive, destination], { timeout: 120000 });
-    const app = join(destination, 'NovaStream.app');
+    const app = join(destination, 'UmbraStream.app');
     await run('/usr/bin/codesign', ['--verify', '--deep', '--strict', app], { timeout: 60000 });
     for (const [key, value] of [['CFBundleIdentifier', platform[type].id], ['CFBundleShortVersionString', expectedVersion]]) {
       const result = await run('/usr/libexec/PlistBuddy', ['-c', 'Print :' + key, join(app, 'Contents', 'Info.plist')]);
       if (result.stdout.trim() !== value) throw new Error('El paquete de macOS corresponde a otra edición o versión.');
     }
   }
-  const runtime = type === 'windows' ? join(destination, 'runtime') : join(destination, 'NovaStream.app', 'Contents', 'Resources', 'runtime');
+  const runtime = type === 'windows' ? join(destination, 'runtime') : join(destination, 'UmbraStream.app', 'Contents', 'Resources', 'runtime');
   const { version } = JSON.parse(await readFile(join(runtime, 'package.json'), 'utf8'));
   if (version !== expectedVersion) throw new Error('La versión interna del paquete no coincide.');
 }
@@ -234,7 +236,7 @@ async function cleanFinished(parent) {
 async function prepare(target, type, current, chosen, parentPid) {
   if (!Object.hasOwn(platform, type) || !isAbsolute(target) ||
       (type === 'windows' ? basename(target) !== 'NovaStream.exe' : !target.endsWith('.app'))) {
-    throw new Error('La instalación de NovaStream no tiene una ubicación compatible.');
+    throw new Error('La instalación de UmbraStream no tiene una ubicación compatible.');
   }
   const items = await releaseList();
   const update = await check(current, type, items);
@@ -285,7 +287,7 @@ function launch(target, type, args) {
     child.once('error', fail);
     child.once(type === 'windows' ? 'spawn' : 'exit', code => {
       if (type === 'windows' || code === 0) { child.unref(); ok(); }
-      else fail(new Error('macOS no pudo volver a abrir NovaStream.'));
+      else fail(new Error('macOS no pudo volver a abrir UmbraStream.'));
     });
   });
 }
@@ -307,7 +309,7 @@ async function waitForServer(status) {
 }
 
 // En Windows, el antivirus o el indexador pueden tener abierto un archivo unos segundos después de cerrar
-// NovaStream. Se reintenta antes de dar la actualización por fallida.
+// UmbraStream. Se reintenta antes de dar la actualización por fallida.
 async function move(from, to, attempts = process.platform === 'win32' ? 40 : 1) {
   for (let attempt = 1; ; attempt++) {
     try { return await rename(from, to); }
@@ -345,7 +347,7 @@ async function install(work) {
   if (!Object.hasOwn(platform, type) || dirname(target) !== dirname(work) || !basename(work).startsWith(workPrefix)) {
     throw new Error('La carpeta de actualización no coincide con la instalación.');
   }
-  if (!await waitForExit(parentPid, 40)) throw new Error('NovaStream no cerró el servidor a tiempo.');
+  if (!await waitForExit(parentPid, 40)) throw new Error('UmbraStream no cerró el servidor a tiempo.');
   const status = join(work, 'launch.json');
   const backup = join(work, 'previous');
   await mkdir(backup);

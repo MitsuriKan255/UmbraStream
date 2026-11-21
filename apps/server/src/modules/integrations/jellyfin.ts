@@ -74,7 +74,7 @@ export function jellyfinRoutes(app: FastifyInstance, ctx: Context) {
       throw new HttpError(409, 'Ya hay una importación en curso. Espera a que termine.');
     }
     const target = await ctx.db.user.findFirst({ where: { id: input.target, active: true }, select: publicUser });
-    if (!target) throw new HttpError(404, 'Selecciona una cuenta activa de NovaStream.');
+    if (!target) throw new HttpError(404, 'Selecciona una cuenta activa de UmbraStream.');
     if (loading.has(owner.id) || loading.size >= 2) throw new HttpError(409, 'Ya hay una importación en curso.');
     loading.add(owner.id);
     const controller = new AbortController();

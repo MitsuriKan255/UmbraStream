@@ -1,19 +1,19 @@
 #!/bin/sh
-# Compila NovaStream Player, la app cliente para Mac con Apple Silicon que se conecta a un servidor de NovaStream.
+# Compila UmbraStream Player, la app cliente para Mac con Apple Silicon que se conecta a un servidor de UmbraStream.
 set -eu
 
 if [ "$(uname -s)" != Darwin ]; then
-    printf '%s\n' 'NovaStream Player se compila en macOS.' >&2
+    printf '%s\n' 'UmbraStream Player se compila en macOS.' >&2
     exit 1
 fi
 
 root="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 cd "$root"
-bundle="${NOVA_PLAYER_OUTPUT:-$root/.cache/player/NovaStream Player.app}"
+bundle="${NOVA_PLAYER_OUTPUT:-$root/.cache/player/UmbraStream Player.app}"
 mkdir -p "$root/.cache/player" "$(dirname "$bundle")"
 work="$(mktemp -d "$root/.cache/player/build.XXXXXX")"
 trap 'rm -rf "$work"' EXIT HUP INT TERM
-contents="$work/NovaStream Player.app/Contents"
+contents="$work/UmbraStream Player.app/Contents"
 mkdir -p "$contents/MacOS" "$contents/Resources"
 
 cp apps/player/Info.plist "$contents/Info.plist"
@@ -23,7 +23,7 @@ version="$(node --print 'require("./package.json").version')"
 /usr/bin/plutil -lint "$contents/Info.plist" >/dev/null
 cp apps/player/connect.html "$contents/Resources/connect.html"
 
-node --input-type=module - "$contents/Resources/NovaStream.icns" <<'JS'
+node --input-type=module - "$contents/Resources/UmbraStream.icns" <<'JS'
 import sharp from 'sharp';
 import { writeFile } from 'node:fs/promises';
 
@@ -35,7 +35,7 @@ function record(type, data) {
 }
 const images = await Promise.all([
   ['icp4',16], ['icp5',32], ['icp6',64], ['ic07',128], ['ic08',256], ['ic09',512], ['ic10',1024]
-].map(async ([type, size]) => record(type, await sharp('apps/web/public/nova.svg', { density: 1600 }).resize(size, size).png().toBuffer())));
+].map(async ([type, size]) => record(type, await sharp('apps/web/public/umbra.svg', { density: 1600 }).resize(size, size).png().toBuffer())));
 await writeFile(process.argv[2], record('icns', Buffer.concat(images)));
 JS
 
@@ -49,8 +49,8 @@ if [ -n "${NOVA_LIBMPV_DIR:-}" ]; then
     cp "$NOVA_LIBMPV_DIR"/*.dylib "$contents/Frameworks/"
     cp apps/player/licenses/* "$contents/Resources/Licencias/"
 fi
-/usr/bin/codesign --force --sign - "$work/NovaStream Player.app"
-/usr/bin/codesign --verify --deep --strict "$work/NovaStream Player.app"
+/usr/bin/codesign --force --sign - "$work/UmbraStream Player.app"
+/usr/bin/codesign --verify --deep --strict "$work/UmbraStream Player.app"
 rm -rf "$bundle"
-mv "$work/NovaStream Player.app" "$bundle"
+mv "$work/UmbraStream Player.app" "$bundle"
 printf 'App compilada en %s\n' "$bundle"

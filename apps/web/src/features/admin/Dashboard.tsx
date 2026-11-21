@@ -127,7 +127,7 @@ export function Dashboard() {
         <section className="panel">
           <div className="panel-heading"><h2><HardDrive size={19} /> Almacenamiento</h2><Link className="section-link" to="/admin/almacenamiento" aria-label="Ver almacenamiento"><ArrowUpRight size={17} /></Link></div>
           {storage ? <div className="dashboard-disk"><strong>{bytes(storage.available)} libres</strong>
-            <progress aria-label="Espacio ocupado en el disco de NovaStream" max={100} value={usage} /><small>De {bytes(storage.capacity)} en el disco de NovaStream</small></div> :
+            <progress aria-label="Espacio ocupado en el disco de UmbraStream" max={100} value={usage} /><small>De {bytes(storage.capacity)} en el disco de UmbraStream</small></div> :
             <p>Capacidad del disco no disponible.</p>}
         </section>
         <section className="panel">

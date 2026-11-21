@@ -1,5 +1,5 @@
 #!/bin/sh
-# Cierra NovaStream Server y NovaStream Player antes de sustituirlos.
+# Cierra UmbraStream Server y UmbraStream Player antes de sustituirlos.
 user="$(/usr/bin/stat -f%Su /dev/console)"
 if [ -n "$user" ] && [ "$user" != root ]; then
     uid="$(/usr/bin/id -u "$user")"

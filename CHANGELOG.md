@@ -1,4 +1,10 @@
-# Cambios de NovaStream
+# Cambios de UmbraStream (antes NovaStream)
+
+## 0.6.0
+
+- **NovaStream pasa a llamarse UmbraStream.** Cambian el nombre de las apps (UmbraStream Server y UmbraStream Player), el icono, la intro y los instaladores. Las descargas están ahora en UmbraStream-Downloads.
+- Nuevo tema en morado claro en la web, el Player y los instaladores, en lugar del verde.
+- Al actualizar se conservan cuentas, bibliotecas, progreso, servidores guardados y sesiones. En Mac, las apps instaladas como NovaStream se renombran a UmbraStream la primera vez que las abres; en Windows se renombran los accesos directos del menú Inicio y del escritorio.
 
 ## 0.5.4
 

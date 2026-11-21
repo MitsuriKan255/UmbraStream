@@ -9,5 +9,5 @@ ul { padding: 0; list-style: none; display: grid; gap: 10px; margin-top: 28px; }
 li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; background: #151515; border: 1px solid #323232; border-radius: 12px; }
 li div { flex: 1 1 210px; display: grid; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
 button { padding: 9px 13px; border: 1px solid #444; color: #f0f0f0; background: #242424; border-radius: 8px; cursor: pointer; font: inherit; }
-button:first-of-type { background: #d6ff80; color: #161e08; border-color: #d6ff80; font-weight: 700; }
-:focus-visible { outline: 2px solid #d6ff80; outline-offset: 3px; }
+button:first-of-type { background: #c4a4fb; color: #10081e; border-color: #c4a4fb; font-weight: 700; }
+:focus-visible { outline: 2px solid #c4a4fb; outline-offset: 3px; }

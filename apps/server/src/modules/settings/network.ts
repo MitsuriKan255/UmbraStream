@@ -67,7 +67,7 @@ export class NetworkAccess {
       if (isLoopback(ip)) return;
       if (this.enabled && isPrivateAddress(ip)) return;
       return reply.code(403).type('text/plain; charset=utf-8')
-        .send(this.enabled ? 'NovaStream solo admite conexiones desde la red local.' : 'El acceso desde otros dispositivos está desactivado en este servidor.');
+        .send(this.enabled ? 'UmbraStream solo admite conexiones desde la red local.' : 'El acceso desde otros dispositivos está desactivado en este servidor.');
     });
   }
 }

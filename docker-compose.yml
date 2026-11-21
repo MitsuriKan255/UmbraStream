@@ -1,5 +1,5 @@
 services:
-  novastream:
+  umbrastream:
     build:
       context: .
       dockerfile: docker/Dockerfile
@@ -7,8 +7,8 @@ services:
     environment:
       HOST: 0.0.0.0
       PORT: 4328
-      DATABASE_URL: file:/opt/novastream/data/novastream.db
-      DATA_DIR: /opt/novastream/data
+      DATABASE_URL: file:/opt/umbrastream/data/novastream.db
+      DATA_DIR: /opt/umbrastream/data
       MEDIA_ROOTS: /media/library
       SESSION_SECRET: "${SESSION_SECRET}"
       SETUP_TOKEN: "${SETUP_TOKEN:-}"
@@ -27,7 +27,7 @@ services:
     volumes:
       - type: bind
         source: ./data
-        target: /opt/novastream/data
+        target: /opt/umbrastream/data
         bind:
           create_host_path: false
       - type: bind

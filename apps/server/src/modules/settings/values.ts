@@ -17,7 +17,7 @@ export async function settings(ctx: Context) {
     allowAv1: overrides.get('allowAv1') !== 'false'
   };
   return {
-    serverName: overrides.get('serverName') || 'NovaStream',
+    serverName: overrides.get('serverName') || 'UmbraStream',
     video,
     tvmazeEnabled: overrides.get('tvmazeEnabled') !== 'false',
     anilistEnabled: overrides.get('anilistEnabled') === 'true',

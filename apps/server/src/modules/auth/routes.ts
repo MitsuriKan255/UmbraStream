@@ -68,7 +68,7 @@ export function authRoutes(app: FastifyInstance, ctx: Context) {
       !['localhost', '127.0.0.1', '[::1]'].includes(request.hostname)) {
       throw new HttpError(403, 'Configura SETUP_TOKEN para instalar desde otro equipo.');
     }
-    if (await ctx.db.installation.findUnique({ where: { id: 1 } })) throw new HttpError(409, 'NovaStream ya está configurado.');
+    if (await ctx.db.installation.findUnique({ where: { id: 1 } })) throw new HttpError(409, 'UmbraStream ya está configurado.');
     const passwordHash = await bcrypt.hash(body.password, 12);
     let account;
     try {
@@ -77,7 +77,7 @@ export function authRoutes(app: FastifyInstance, ctx: Context) {
         return tx.user.create({ data: { name: body.name, username: body.username, passwordHash, role: 'admin' }, select: publicUser });
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new HttpError(409, 'NovaStream ya está configurado.');
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') throw new HttpError(409, 'UmbraStream ya está configurado.');
       throw error;
     }
     await issue(ctx, request, reply, account.id);

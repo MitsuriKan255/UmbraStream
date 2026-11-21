@@ -18,11 +18,12 @@ internal static class Program
     private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        Rebrand.Migrate("Player");
         PlayerUpdater.CleanPrevious();
         UrlScheme.Register();
         Uri? requested = args.Select(UrlScheme.ServerFrom).FirstOrDefault(uri => uri is not null);
         try { Application.Run(new PlayerWindow(requested)); }
-        catch (Exception error) { MessageBox.Show(error.Message, "NovaStream Player", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+        catch (Exception error) { MessageBox.Show(error.Message, "UmbraStream Player", MessageBoxButtons.OK, MessageBoxIcon.Error); }
     }
 }
 
@@ -51,7 +52,7 @@ internal sealed record SavedServer(string Url, string Name);
 /// Server es el último servidor usado; Servers, los servidores a los que se ha conectado la app, del más reciente al más antiguo.
 internal sealed record PlayerSettings(string? Server = null, List<SavedServer>? Servers = null);
 
-// novastream-player://connect?server=http://127.0.0.1:4330/ lo usa NovaStream Server para abrir el reproductor.
+// novastream-player://connect?server=http://127.0.0.1:4330/ lo usa UmbraStream Server para abrir el reproductor.
 internal static class UrlScheme
 {
     public static void Register()
@@ -59,7 +60,7 @@ internal static class UrlScheme
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(@"Software\Classes\novastream-player");
-            key.SetValue("", "URL:NovaStream Player");
+            key.SetValue("", "URL:UmbraStream Player");
             key.SetValue("URL Protocol", "");
             using var icon = key.CreateSubKey("DefaultIcon");
             icon.SetValue("", "\"" + Environment.ProcessPath + "\",0");
@@ -79,7 +80,7 @@ internal static class UrlScheme
 
 internal static class ServerAddress
 {
-    /// Acepta «192.168.1.20», «192.168.1.20:4330» o una URL completa. Sin puerto prueba los de NovaStream.
+    /// Acepta «192.168.1.20», «192.168.1.20:4330» o una URL completa. Sin puerto prueba los de UmbraStream.
     public static List<Uri> Candidates(string text)
     {
         var value = text.Trim();
@@ -112,7 +113,7 @@ internal static class ServerAddress
             catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException) { }
         }
         if (lastStatus == 403) throw new InvalidOperationException("El servidor rechazó la conexión. Activa «Acceso desde la red local» en Administración → General.");
-        if (lastStatus is not null) throw new InvalidOperationException("En esa dirección responde algo que no es un servidor de NovaStream.");
+        if (lastStatus is not null) throw new InvalidOperationException("En esa dirección responde algo que no es un servidor de UmbraStream.");
         throw new InvalidOperationException("No se pudo conectar. Comprueba la dirección y que el servidor esté encendido y en la misma red.");
     }
 }
@@ -153,7 +154,7 @@ internal sealed class PlayerWindow : Form
     public PlayerWindow(Uri? requested)
     {
         this.requested = requested;
-        Text = "NovaStream Player";
+        Text = "UmbraStream Player";
         BackColor = Color.Black;
         ClientSize = new Size(1280, 800);
         MinimumSize = new Size(720, 480);
@@ -196,7 +197,7 @@ internal sealed class PlayerWindow : Form
         menu.Separator();
         updateItem = menu.Add("Buscar actualizaciones…", Keys.None, async () => await CheckForUpdates());
         menu.Add("Licencias de terceros", Keys.None, ShowLicenses);
-        menu.Add("Acerca de NovaStream Player", Keys.None, () => MessageBox.Show(this, "NovaStream Player " + PlayerUpdater.CurrentVersion, "NovaStream Player"));
+        menu.Add("Acerca de UmbraStream Player", Keys.None, () => MessageBox.Show(this, "UmbraStream Player " + PlayerUpdater.CurrentVersion, "UmbraStream Player"));
     }
 
     private WindowMenu.Item updateItem = null!;
@@ -211,8 +212,8 @@ internal sealed class PlayerWindow : Form
         }
         catch (WebView2RuntimeNotFoundException)
         {
-            if (MessageBox.Show("NovaStream Player necesita Microsoft Edge WebView2, que viene con Windows 11. ¿Quieres abrir la página de descarga?",
-                    "NovaStream Player", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+            if (MessageBox.Show("UmbraStream Player necesita Microsoft Edge WebView2, que viene con Windows 11. ¿Quieres abrir la página de descarga?",
+                    "UmbraStream Player", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                 Open(new Uri("https://developer.microsoft.com/microsoft-edge/webview2/"));
             Close();
             return;
@@ -228,7 +229,7 @@ internal sealed class PlayerWindow : Form
         core.NavigationCompleted += OnNavigationCompleted;
         core.NewWindowRequested += OnNewWindowRequested;
         core.ContainsFullScreenElementChanged += (_, _) => { if (nativePlayer?.Visible != true) SetFullScreen(core.ContainsFullScreenElement); };
-        core.DocumentTitleChanged += (_, _) => Text = server is null ? "NovaStream Player" : "NovaStream · " + server.Host;
+        core.DocumentTitleChanged += (_, _) => Text = server is null ? "UmbraStream Player" : "UmbraStream · " + server.Host;
 
         var saved = ReadSettings().Server;
         var target = requested ?? (saved is null ? null : ServerAddress.Candidates(saved).FirstOrDefault());
@@ -259,7 +260,7 @@ internal sealed class PlayerWindow : Form
         var settings = ReadSettings();
         var list = settings.Servers ?? [];
         var previous = list.FirstOrDefault(item => item.Url == target.AbsoluteUri)?.Name;
-        list = [new SavedServer(target.AbsoluteUri, name ?? previous ?? "NovaStream"), .. list.Where(item => item.Url != target.AbsoluteUri).Take(19)];
+        list = [new SavedServer(target.AbsoluteUri, name ?? previous ?? "UmbraStream"), .. list.Where(item => item.Url != target.AbsoluteUri).Take(19)];
         WriteSettings(settings with { Server = target.AbsoluteUri, Servers = list });
     }
 
@@ -280,7 +281,7 @@ internal sealed class PlayerWindow : Form
                 try { var found = await ServerAddress.Check(target.AbsoluteUri); if (found.Url == target) BeginInvoke(() => { if (server == target) Remember(target, found.Name); }); }
                 catch (Exception error) when (error is InvalidOperationException or HttpRequestException) { }
             });
-        Text = "NovaStream · " + target.Host;
+        Text = "UmbraStream · " + target.Host;
         web.CoreWebView2.Navigate(target.AbsoluteUri);
     }
 
@@ -288,7 +289,7 @@ internal sealed class PlayerWindow : Form
     {
         server = null;
         nativePlayer?.Stop();
-        Text = "NovaStream Player";
+        Text = "UmbraStream Player";
         var saved = ReadSettings().Server;
         var address = saved is not null && Uri.TryCreate(saved, UriKind.Absolute, out var uri) ? uri.Authority : "";
         pendingConnect = (address, error);
@@ -387,7 +388,7 @@ internal sealed class PlayerWindow : Form
         if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri)) { e.Handled = true; return; }
         if (!SameServer(uri)) { e.Handled = true; Open(uri); return; }
         using var deferral = e.GetDeferral();
-        var popup = new Form { Text = "NovaStream", ClientSize = new Size(1000, 700), BackColor = Color.Black, Icon = Icon, StartPosition = FormStartPosition.CenterParent };
+        var popup = new Form { Text = "UmbraStream", ClientSize = new Size(1000, 700), BackColor = Color.Black, Icon = Icon, StartPosition = FormStartPosition.CenterParent };
         var view = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.Black };
         popup.Controls.Add(view);
         popup.Show(this);
@@ -434,13 +435,13 @@ internal sealed class PlayerWindow : Form
         {
             var release = await updater.Latest();
             if (release is null) return;
-            updateItem.Text = "Instalar NovaStream Player " + release.Version + "…";
+            updateItem.Text = "Instalar UmbraStream Player " + release.Version + "…";
             var notified = File.Exists(Paths.Notified) ? File.ReadAllText(Paths.Notified).Trim() : "";
             if (notified == release.Version) return;
             File.WriteAllText(Paths.Notified, release.Version);
-            var notice = new NotifyIcon { Icon = Icon, Visible = true, Text = "NovaStream Player" };
+            var notice = new NotifyIcon { Icon = Icon, Visible = true, Text = "UmbraStream Player" };
             notice.BalloonTipClicked += async (_, _) => await CheckForUpdates();
-            notice.ShowBalloonTip(10000, "NovaStream Player " + release.Version + " disponible", "Haz clic para ver las novedades e instalarla.", ToolTipIcon.Info);
+            notice.ShowBalloonTip(10000, "UmbraStream Player " + release.Version + " disponible", "Haz clic para ver las novedades e instalarla.", ToolTipIcon.Info);
             _ = Task.Delay(15000).ContinueWith(_ => BeginInvoke(notice.Dispose));
         }
         catch (Exception error) when (error is not OutOfMemoryException) { }
@@ -453,11 +454,11 @@ internal sealed class PlayerWindow : Form
             var release = await updater.Latest();
             if (release is null)
             {
-                MessageBox.Show(this, "Ya tienes la última versión de NovaStream Player (" + PlayerUpdater.CurrentVersion + ").", "Actualizaciones");
+                MessageBox.Show(this, "Ya tienes la última versión de UmbraStream Player (" + PlayerUpdater.CurrentVersion + ").", "Actualizaciones");
                 return;
             }
             var text = "Versión instalada " + PlayerUpdater.CurrentVersion + Environment.NewLine + Environment.NewLine + release.Notes.ReplaceLineEndings();
-            if (MessageBox.Show(this, text, "NovaStream Player " + release.Version + " disponible · ¿Actualizar y reiniciar?",
+            if (MessageBox.Show(this, text, "UmbraStream Player " + release.Version + " disponible · ¿Actualizar y reiniciar?",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
             updateItem.Text = "Descargando y verificando…";
             updateItem.Enabled = false;
@@ -468,7 +469,7 @@ internal sealed class PlayerWindow : Form
         {
             updateItem.Text = "Buscar actualizaciones…";
             updateItem.Enabled = true;
-            MessageBox.Show(this, error.Message, "NovaStream Player", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show(this, error.Message, "UmbraStream Player", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 }
@@ -477,7 +478,7 @@ internal sealed record PlayerRelease(string Version, Uri Url, string Digest, lon
 
 internal sealed class PlayerUpdater
 {
-    private const string Repository = "MitsuriKan255/NovaStream-Downloads";
+    private const string Repository = "MitsuriKan255/UmbraStream-Downloads";
     public static string CurrentVersion => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
     private static string PreviousFile => Environment.ProcessPath + ".anterior";
 
@@ -493,10 +494,10 @@ internal sealed class PlayerUpdater
     public async Task<PlayerRelease?> Latest()
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("NovaStream-Player-Updater");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("UmbraStream-Player-Updater");
         http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
         var releases = await http.GetFromJsonAsync<JsonArray>("https://api.github.com/repos/" + Repository + "/releases?per_page=100")
-            ?? throw new InvalidOperationException("No se pudieron consultar las publicaciones de NovaStream.");
+            ?? throw new InvalidOperationException("No se pudieron consultar las publicaciones de UmbraStream.");
         var current = Parse(CurrentVersion) ?? new Version(0, 0, 0);
         PlayerRelease? best = null;
         foreach (var release in releases.OfType<JsonObject>())
@@ -504,7 +505,7 @@ internal sealed class PlayerUpdater
             if (release["draft"]?.GetValue<bool>() != false || release["tag_name"]?.GetValue<string>() is not { } tag || !tag.StartsWith('v')) continue;
             var version = tag[1..];
             if (Parse(version) is not { } parsed || parsed <= current || (best is not null && parsed <= Parse(best.Version))) continue;
-            var name = "NovaStream-" + version + "-Player-Windows-x64.zip";
+            var name = "UmbraStream-" + version + "-Player-Windows-x64.zip";
             var expected = "https://github.com/" + Repository + "/releases/download/" + tag + "/" + name;
             var asset = release["assets"]?.AsArray().OfType<JsonObject>().FirstOrDefault(item =>
                 item["name"]?.GetValue<string>() == name && item["state"]?.GetValue<string>() == "uploaded");
@@ -521,7 +522,7 @@ internal sealed class PlayerUpdater
     /// Descarga y verifica el paquete, sustituye el ejecutable y abre la versión nueva.
     public async Task Install(PlayerRelease release)
     {
-        var target = Environment.ProcessPath ?? throw new InvalidOperationException("No se encontró NovaStream Player.");
+        var target = Environment.ProcessPath ?? throw new InvalidOperationException("No se encontró UmbraStream Player.");
         var folder = Path.GetDirectoryName(target)!;
         var work = Directory.CreateTempSubdirectory("novastream-player-");
         try
@@ -540,7 +541,7 @@ internal sealed class PlayerUpdater
             using (var zip = ZipFile.OpenRead(archive))
             {
                 var entry = zip.Entries.FirstOrDefault(item => item.FullName == "NovaStream Player.exe")
-                    ?? throw new InvalidOperationException("El paquete de la actualización no contiene NovaStream Player.");
+                    ?? throw new InvalidOperationException("El paquete de la actualización no contiene UmbraStream Player.");
                 entry.ExtractToFile(Path.Combine(work.FullName, "NovaStream Player.exe"));
             }
             var version = FileVersionInfo.GetVersionInfo(Path.Combine(work.FullName, "NovaStream Player.exe")).ProductVersion ?? "";
@@ -646,5 +647,31 @@ internal sealed partial class WindowMenu
         var key = keys & Keys.KeyCode;
         parts.Add(key switch { Keys.Left => "←", Keys.Right => "→", Keys.D0 => "0", Keys.Oemplus => "+", Keys.OemMinus => "-", _ => key.ToString() });
         return string.Join("+", parts);
+    }
+}
+
+/// Las instalaciones actualizadas desde NovaStream conservan sus accesos directos con el nombre anterior: se renombran una vez.
+static class Rebrand
+{
+    public static void Migrate(string app)
+    {
+        foreach (var folder in new[] { Environment.GetFolderPath(Environment.SpecialFolder.Programs), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) })
+        {
+            try
+            {
+                var old = Path.Combine(folder, "NovaStream " + app + ".lnk");
+                var current = Path.Combine(folder, "UmbraStream " + app + ".lnk");
+                if (!File.Exists(old)) continue;
+                if (File.Exists(current)) File.Delete(old); else File.Move(old, current);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\NovaStream", true);
+            if (key?.GetValue("DisplayName") as string == "NovaStream") key.SetValue("DisplayName", "UmbraStream");
+        }
+        catch (Exception) { }
     }
 }

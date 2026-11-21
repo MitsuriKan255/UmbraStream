@@ -583,7 +583,7 @@ function MediaPlayer({ accountId, item, manifest, intent, retry, preferences, au
   useEffect(() => { if (autoplay && native) begin(resume); }, []);
   useEffect(() => {
     if (!native || nativeAt === null) return;
-    const device = 'NovaStream Player · ' + native.platform;
+    const device = 'UmbraStream Player · ' + native.platform;
     const finish = (duration: number) => Math.max(4, duration * 0.05);
     let saved = { at: 0, position: -1, paused: true };
     let closed = false;
@@ -596,7 +596,7 @@ function MediaPlayer({ accountId, item, manifest, intent, retry, preferences, au
     };
     const beat = (position: number, paused: boolean) => void api('/api/me/playback-session', { method: 'PUT', body: {
       tab: tabConsumer, mediaId: item.id, mode: 'direct', codec: manifest.video ?? undefined, height: manifest.height ?? undefined,
-      reason: 'Reproductor nativo de NovaStream Player (mpv).', paused, position, device } }).catch(() => undefined);
+      reason: 'Reproductor nativo de UmbraStream Player (mpv).', paused, position, device } }).catch(() => undefined);
     const end = () => void api('/api/me/playback-session/' + tabConsumer, { method: 'DELETE', keepalive: true }).catch(() => undefined);
     const ended = (position: number, duration: number) => Boolean(duration) && position >= duration - finish(duration);
     const handle = (event: Event) => {
@@ -626,7 +626,7 @@ function MediaPlayer({ accountId, item, manifest, intent, retry, preferences, au
         closed = true;
         end();
         setNativeAt(null);
-        setReason('NovaStream Player no pudo abrir el archivo: ' + data.message);
+        setReason('UmbraStream Player no pudo abrir el archivo: ' + data.message);
         const at = data.position > 1 ? data.position : nativeAt;
         latestTime.current = at;
         setStage('connecting');
@@ -711,7 +711,7 @@ function MediaPlayer({ accountId, item, manifest, intent, retry, preferences, au
         {manifest.subtitles.map((track, index) => track.bitmap === undefined && <track id={String(index)} kind="subtitles" label={track.label} key={track.src + ':' + streamOffset} srcLang={track.language} src={track.src + (streamOffset ? '&offset=' + streamOffset : '')}
           onError={() => { if (!captionError.current) { captionError.current = true; setProgressError('No se pudo cargar una pista de subtítulos.'); } }} />)}
       </video>
-      {nativeAt !== null && <div className="player-state" role="status"><strong>Reproduciendo en NovaStream Player</strong></div>}
+      {nativeAt !== null && <div className="player-state" role="status"><strong>Reproduciendo en UmbraStream Player</strong></div>}
       {startAt === null && nativeAt === null && <PlaybackSetup item={item} manifest={manifest} options={options} change={setOptions}
         position={latestTime.current > 3 ? latestTime.current : intent === '0' ? 0 : resume} start={begin} compatible={compatible}
         chooseRemember={!diagnostic && (!preferences || preferences.rememberTracks === 'device')} chooseSeries={Boolean(seriesPath) && !diagnostic}

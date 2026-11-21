@@ -45,7 +45,7 @@ function AutomaticBackups({ changed }: { changed: () => void }) {
       <label>Carpeta adicional (opcional)
         <div className="field-action"><input value={target} onChange={event => setFolder(event.target.value)} placeholder="iCloud Drive o un disco externo" />
           <button type="button" className="button secondary" onClick={() => setPicking(true)}><FolderOpen size={16} /> Elegir</button></div>
-        <small>Guarda también cada copia fuera de este equipo o en otro disco. Déjala vacía para usar solo la carpeta de datos de NovaStream.</small></label>
+        <small>Guarda también cada copia fuera de este equipo o en otro disco. Déjala vacía para usar solo la carpeta de datos de UmbraStream.</small></label>
       {data.latest && <p>Última copia: {time.format(new Date(data.latest))}</p>}
       {data.lastError && <Message>{data.lastError}</Message>}
       <div className="button-row"><button className="button primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar copias automáticas'}</button>
@@ -107,7 +107,7 @@ export function Backups() {
         <button className="button primary" disabled={busy} onClick={() => void create()}><HardDriveDownload size={17} /> {busy ? 'Preparando copia…' : 'Crear copia'}</button></div>
       <p>Guarda las cuentas, el progreso, la configuración del servidor y las imágenes elegidas a mano. La copia contiene datos de acceso. Guárdala en una ubicación privada.</p>
       {restore.data?.pending && <div className="confirm-box">
-        <p>Restauración preparada. Usa «Reiniciar servidor» en el menú de NovaStream para aplicarla.</p>
+        <p>Restauración preparada. Usa «Reiniciar servidor» en el menú de UmbraStream para aplicarla.</p>
         <button className="button secondary" onClick={() => void cancel()}>Cancelar restauración</button>
       </div>}
       {!restore.data?.pending && restore.data?.result && <p role="status">{restore.data.result.ok

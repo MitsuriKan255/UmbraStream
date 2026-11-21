@@ -75,8 +75,8 @@ export async function createApp(config: Config, options: { logger?: boolean; sta
   });
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
-  // El nombre lo usa NovaStream Player para mostrar los servidores guardados.
-  app.get('/api/health', async () => ({ service: 'novastream', name: await settings(ctx).then(value => value.serverName, () => 'NovaStream') }));
+  // El nombre lo usa UmbraStream Player para mostrar los servidores guardados.
+  app.get('/api/health', async () => ({ service: 'novastream', name: await settings(ctx).then(value => value.serverName, () => 'UmbraStream') }));
   authRoutes(app, ctx);
   userRoutes(app, ctx);
   preferencesRoutes(app, ctx);

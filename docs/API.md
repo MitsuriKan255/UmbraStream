@@ -1,4 +1,4 @@
-# API de NovaStream
+# API de UmbraStream
 
 Todas las rutas tienen prefijo `/api`. Los cuerpos de escritura son JSON. Un error devuelve `{ "message": "…" }`. Después de instalar o entrar, el navegador envía la cookie de sesión automáticamente. Las lecturas de contenido aplican los permisos vigentes de cada biblioteca.
 

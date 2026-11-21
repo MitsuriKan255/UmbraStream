@@ -36,14 +36,14 @@ async function secret(state) {
     if (error.code !== 'EEXIST') throw error;
   });
   const value = (await readFile(file, 'utf8')).trim();
-  if (value.length < 32) throw new Error('El archivo de sesión de NovaStream no es válido.');
+  if (value.length < 32) throw new Error('El archivo de sesión de UmbraStream no es válido.');
   return value;
 }
 
 async function migrate(database) {
   const migrationRoot = join(root, 'apps', 'server', 'prisma', 'migrations');
   const migrations = (await readdir(migrationRoot, { withFileTypes: true })).filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
-  if (!migrations.length) throw new Error('Faltan las migraciones de NovaStream.');
+  if (!migrations.length) throw new Error('Faltan las migraciones de UmbraStream.');
   const db = new DatabaseSync(database);
   try {
     db.exec('PRAGMA busy_timeout = 7000');
@@ -112,7 +112,7 @@ async function mediaTools(state, config) {
   const specs = JSON.parse(await readFile(join(root, 'scripts', 'ffmpeg-dist.json'), 'utf8'));
   const spec = specs[process.platform + '-' + process.arch];
   if (!spec) throw new Error('FFmpeg no está disponible para esta arquitectura.');
-  console.log('Descargando FFmpeg y FFprobe para NovaStream…');
+  console.log('Descargando FFmpeg y FFprobe para UmbraStream…');
   const work = await mkdtemp(join(state, '.ffmpeg-'));
   try {
     const archive = join(work, 'media-archive');

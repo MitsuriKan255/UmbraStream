@@ -1,6 +1,6 @@
 import type { Detail, Playback } from '../../../../../packages/shared';
 
-// Puente con el reproductor nativo (mpv) de NovaStream Player para Mac y Windows.
+// Puente con el reproductor nativo (mpv) de UmbraStream Player para Mac y Windows.
 // La app inyecta window.novaNative en las páginas del servidor; en un navegador normal no existe y se usa el reproductor web.
 
 export type NativeTrack = { label: string; language?: string; index?: number; embedded?: number; url?: string };
@@ -20,7 +20,7 @@ export type NativeEvent =
 export type NativeBridge = { version: number; engine: string; platform: 'Mac' | 'Windows'; play: (request: NativePlay) => void; stop: (keep?: boolean) => void };
 
 declare global {
-  // NovaStream Player (Mac y Windows) también expone acciones de la app, como volver a la pantalla de conexión sin cerrar la sesión.
+  // UmbraStream Player (Mac y Windows) también expone acciones de la app, como volver a la pantalla de conexión sin cerrar la sesión.
   interface Window { novaNative?: NativeBridge; novaApp?: { changeServer: () => void } }
 }
 

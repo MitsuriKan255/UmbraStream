@@ -136,7 +136,7 @@ export class MetadataProviders {
       const escape = (value: string) => value.replace(/[\\"]/g, '\\$&');
       const query = `artist:"${escape(artist)}" AND release:"${escape(album)}"`;
       const response = await fetch('https://musicbrainz.org/ws/2/release/?' + new URLSearchParams({ query, fmt: 'json', limit: '5' }), {
-        headers: { 'User-Agent': 'NovaStream/0.1 (' + contact + ')' }, signal: AbortSignal.timeout(7000)
+        headers: { 'User-Agent': 'UmbraStream/0.1 (' + contact + ')' }, signal: AbortSignal.timeout(7000)
       });
       if (!response.ok) throw new Error('MusicBrainz no respondió correctamente (' + response.status + ').');
       const result = await response.json() as {

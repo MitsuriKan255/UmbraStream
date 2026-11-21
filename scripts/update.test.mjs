@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { installPlayer, playerAsset, playerLocation, selectUpdate, swapInstallation } from './update.mjs';
 
-const url = 'https://github.com/MitsuriKan255/NovaStream-Downloads/releases/download/';
+const url = 'https://github.com/MitsuriKan255/UmbraStream-Downloads/releases/download/';
 function release(version, type = 'macOS-universal') {
-  const name = 'NovaStream-' + version + '-' + type + '.zip';
+  const name = 'UmbraStream-' + version + '-' + type + '.zip';
   return { tag_name: 'v' + version, body: 'Novedades', draft: false, prerelease: true, assets: [{
     name, state: 'uploaded', browser_download_url: url + 'v' + version + '/' + name, digest: 'sha256:' + 'a'.repeat(64), size: 30
   }] };
@@ -24,7 +24,7 @@ test('requiere el paquete de la edición, publicado y verificable', () => {
   const invalid = release('0.3.8', 'macOS-universal');
   invalid.assets[0].browser_download_url = 'https://example.org/copia.zip';
   const privateRepo = release('0.3.10', 'macOS-universal');
-  privateRepo.assets[0].browser_download_url = privateRepo.assets[0].browser_download_url.replace('NovaStream-Downloads/', 'NovaStream/');
+  privateRepo.assets[0].browser_download_url = privateRepo.assets[0].browser_download_url.replace('UmbraStream-Downloads/', 'UmbraStream/');
   const valid = release('0.3.7', 'macOS-universal');
   assert.equal(selectUpdate([draft, invalid, privateRepo, valid], '0.3.6', 'mac').version, '0.3.7');
   assert.deepEqual(selectUpdate([release('0.3.9', 'Windows-x64')], '0.3.6', 'mac'), { state: 'missing' });
@@ -79,11 +79,12 @@ test('reintenta si un archivo sigue bloqueado unos instantes, como pasa en Windo
   }
 });
 
-test('localiza NovaStream Player junto al servidor', () => {
-  assert.deepEqual(playerLocation('/Applications/NovaStream Server.app', 'mac'), ['/Applications/NovaStream Player.app']);
-  assert.deepEqual(playerLocation('/Users/ana/Apps/NovaStream Server.app', 'mac'), ['/Users/ana/Apps/NovaStream Player.app', '/Applications/NovaStream Player.app']);
-  assert.equal(playerLocation('C:/Users/ana/AppData/Local/NovaStream/Server/NovaStream.exe', 'windows')[0].replaceAll('\\', '/'),
-    'C:/Users/ana/AppData/Local/NovaStream/Player/NovaStream Player.exe');
+test('localiza UmbraStream Player junto al servidor', () => {
+  assert.deepEqual(playerLocation('/Applications/UmbraStream Server.app', 'mac'), ['/Applications/UmbraStream Player.app', '/Applications/NovaStream Player.app']);
+  assert.deepEqual(playerLocation('/Users/ana/Apps/UmbraStream Server.app', 'mac'), ['/Users/ana/Apps/UmbraStream Player.app', '/Users/ana/Apps/NovaStream Player.app',
+    '/Applications/UmbraStream Player.app', '/Applications/NovaStream Player.app']);
+  assert.equal(playerLocation('C:/Users/ana/AppData/Local/UmbraStream/Server/NovaStream.exe', 'windows')[0].replaceAll('\\', '/'),
+    'C:/Users/ana/AppData/Local/UmbraStream/Player/NovaStream Player.exe');
 });
 
 test('usa el paquete del Player de la misma versión que el servidor', () => {
@@ -92,15 +93,15 @@ test('usa el paquete del Player de la misma versión que el servidor', () => {
   assert.equal(playerAsset(items, '0.5.4', 'mac'), null);
   const both = { ...release('0.5.4', 'macOS-universal') };
   both.assets = [...both.assets, ...release('0.5.4', 'Player-macOS').assets];
-  assert.equal(playerAsset([both], '0.5.4', 'mac').url, url + 'v0.5.4/NovaStream-0.5.4-Player-macOS.zip');
+  assert.equal(playerAsset([both], '0.5.4', 'mac').url, url + 'v0.5.4/UmbraStream-0.5.4-Player-macOS.zip');
   assert.equal(playerAsset([both], '0.5.4', 'windows'), null);
 });
 
-test('sustituye NovaStream Player por la versión preparada', async () => {
+test('sustituye UmbraStream Player por la versión preparada', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'nova-player-'));
   try {
-    const path = join(folder, 'NovaStream Player.app');
-    const staged = join(folder, 'staged', 'NovaStream Player.app');
+    const path = join(folder, 'UmbraStream Player.app');
+    const staged = join(folder, 'staged', 'UmbraStream Player.app');
     const backup = join(folder, 'previous');
     await mkdir(join(path, 'Contents'), { recursive: true });
     await mkdir(join(staged, 'Contents'), { recursive: true });

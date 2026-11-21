@@ -28,11 +28,11 @@ function NetworkAccess({ network, save }: { network: Settings['network']; save: 
   return <section className="panel"><div className="panel-heading"><h2><Wifi size={19} /> Acceso desde la red local</h2></div>
     {network.managed ? <div className="form-stack">
       <label className="checkbox"><input type="checkbox" checked={network.enabled} disabled={busy} onChange={event => void toggle(event.target.checked)} />
-        Permitir que otros dispositivos de mi red se conecten a NovaStream</label>
+        Permitir que otros dispositivos de mi red se conecten a UmbraStream</label>
       <small>Incluye la red de casa y redes privadas como Tailscale. Las conexiones desde internet se rechazan siempre. La cuenta de administrador solo se crea desde este equipo.</small>
       {network.enabled && (network.addresses.length
         ? <div><p>Desde otro dispositivo, abre una de estas direcciones:</p><ul>{network.addresses.map(address => <li key={address.url}><code>{address.url}</code> · {address.label}</li>)}</ul>
-          <small>Si el sistema pregunta si permites conexiones entrantes para NovaStream o Node.js, acéptalo para redes privadas.</small></div>
+          <small>Si el sistema pregunta si permites conexiones entrantes para UmbraStream o Node.js, acéptalo para redes privadas.</small></div>
         : <p>Este equipo no está conectado ahora mismo a ninguna red local.</p>)}
       {failed && <Message>{failed}</Message>}
     </div> : <p>En esta instalación la dirección de escucha se configura con <code>HOST</code> en el archivo <code>.env</code>. Usa <code>0.0.0.0</code> para aceptar conexiones de la red.</p>}
@@ -174,7 +174,7 @@ export function ServerSettings({ section }: { section: 'general' | 'playback' | 
       </div>
     </section>}
     {section === 'metadata' && <section className="panel credits"><h2>Créditos</h2>
-      <p>NovaStream usa TMDB para enriquecer los metadatos de películas y series. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      <p>UmbraStream usa TMDB para enriquecer los metadatos de películas y series. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       <p>Information courtesy of <a className="section-link" href="https://www.imdb.com/" target="_blank" rel="noreferrer">IMDb</a> (https://www.imdb.com). Used with permission.</p>
       <p>Los datos de series de <a className="section-link" href="https://www.tvmaze.com/api" target="_blank" rel="noreferrer">TVmaze</a> se ofrecen bajo CC BY-SA.</p>
       <p>Los metadatos musicales y las carátulas pueden proceder de MusicBrainz y Cover Art Archive.</p>

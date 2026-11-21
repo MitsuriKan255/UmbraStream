@@ -22,7 +22,7 @@ async function assemble(platform, destination, dependencies) {
     await copy(from(path), to(path));
   }
   await writeFile(to('package.json'), JSON.stringify({ name: packageData.name, version: packageData.version, type: 'module', private: true }, null, 2) + '\n');
-  await copy(from('LICENSE'), to('licenses/NovaStream.txt'));
+  await copy(from('LICENSE'), to('licenses/UmbraStream.txt'));
   await copy(join(stage, dependencies, 'node_modules'), to('node_modules'));
   await rm(to('node_modules/.prisma/client'), { recursive: true, force: true });
   await copy(from('node_modules/.prisma/client'), to('node_modules/.prisma/client'));
@@ -44,7 +44,7 @@ async function assemble(platform, destination, dependencies) {
   const attribution = platform === 'mac'
     ? 'FFmpeg 8.1.3-2 se obtiene de https://repo.jellyfin.org/files/ffmpeg/macos/8.x/8.1.3-2/.\nFuentes: https://github.com/jellyfin/jellyfin-ffmpeg/tree/v8.1.3-2\n'
     : 'FFmpeg 9.1 se obtiene de https://github.com/GyanD/codexffmpeg/releases/tag/9.1.\nFuentes de FFmpeg: https://github.com/FFmpeg/FFmpeg/commit/74e4393595\n';
-  await writeFile(to('licenses/FFmpeg.txt'), attribution + 'Los ejecutables de FFmpeg y FFprobe se descargan por separado en el primer arranque si no están instalados. NovaStream los ejecuta como programas externos.\n');
+  await writeFile(to('licenses/FFmpeg.txt'), attribution + 'Los ejecutables de FFmpeg y FFprobe se descargan por separado en el primer arranque si no están instalados. UmbraStream los ejecuta como programas externos.\n');
 }
 
 await Promise.all([

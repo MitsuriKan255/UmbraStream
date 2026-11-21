@@ -1,7 +1,7 @@
-NovaStream Player {{version}} para Windows 11
+UmbraStream Player {{version}} para Windows 11
 ============================================
 
-Es la app para ver tu biblioteca de NovaStream sin usar el navegador. Se conecta a un NovaStream Server que ya esté funcionando en tu red. Normalmente se instala con «Instalar NovaStream.exe»; este paquete lo usa su actualizador automático.
+Es la app para ver tu biblioteca de UmbraStream sin usar el navegador. Se conecta a un UmbraStream Server que ya esté funcionando en tu red. Normalmente se instala con «Instalar UmbraStream.exe»; este paquete lo usa su actualizador automático.
 
 Ábrela y escribe la dirección del servidor, por ejemplo 192.168.1.20:4330. Después inicia sesión con tu usuario y contraseña. Para cambiar de servidor usa «Cambiar servidor» en el menú de tu cuenta o Cambiar de servidor en el menú de la ventana (clic derecho en la barra de título, o Ctrl+Mayús+K). Verás la lista de servidores en los que has entrado, con su nombre; tus sesiones se conservan.
 

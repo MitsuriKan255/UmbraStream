@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NovaStream Player</title>
+<title>UmbraStream Player</title>
 <style>
-  :root { color-scheme: dark; --lime: #d6fa86; --muted: #9aa190; --line: #2d3324; --field: #10120d; --error: #ff8a7a; }
+  :root { color-scheme: dark; --lime: #c4a4fb; --muted: #9690a1; --line: #2a2433; --field: #0f0d12; --error: #ff8a7a; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #000; color: #f3f6ee; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", sans-serif; }
+  html, body { margin: 0; height: 100%; background: #000; color: #f4f2f8; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", sans-serif; }
   body { display: grid; place-items: center; padding: 24px; -webkit-user-select: none; user-select: none; }
   main { width: min(420px, 100%); display: grid; gap: 22px; }
   header { display: grid; justify-items: center; gap: 14px; text-align: center; }
@@ -18,7 +18,7 @@
   label { display: grid; gap: 8px; font-weight: 600; }
   input { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--field); color: inherit;
     font: inherit; outline: none; -webkit-user-select: text; user-select: text; }
-  input:focus { border-color: var(--lime); box-shadow: 0 0 0 3px rgba(214, 250, 134, .18); }
+  input:focus { border-color: var(--lime); box-shadow: 0 0 0 3px rgba(196, 164, 251, .18); }
   button { padding: 12px 16px; border: 0; border-radius: 12px; background: var(--lime); color: #111; font: inherit; font-weight: 650; cursor: pointer; }
   button:disabled { opacity: .6; cursor: progress; }
   small { color: var(--muted); font-weight: 400; }
@@ -31,12 +31,12 @@
     border: 1px solid var(--line); border-radius: 14px; background: var(--field); }
   .server:hover, .server:focus-within { border-color: var(--lime); }
   .server .pick { display: contents; color: inherit; background: none; padding: 0; text-align: left; font-weight: 400; }
-  .server .badge { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #1b2013; color: var(--lime);
+  .server .badge { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #181320; color: var(--lime);
     font-weight: 700; font-size: 18px; font-style: normal; }
   .server strong { display: block; font-weight: 650; }
   .server span { color: var(--muted); font-size: 13px; }
   .server .forget { width: 32px; height: 32px; padding: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; }
-  .server .forget:hover { background: #1f2418; color: #fff; }
+  .server .forget:hover { background: #1d1824; color: #fff; }
   #toggle { background: transparent; color: var(--lime); border: 1px solid var(--line); }
 </style>
 </head>
@@ -44,13 +44,13 @@
 <main>
   <header>
     <svg viewBox="0 0 48 48" aria-hidden="true">
-      <defs><linearGradient id="ember" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#95c258"/><stop offset=".56" stop-color="#d6fa86"/><stop offset="1" stop-color="#f0ffcd"/></linearGradient></defs>
-      <rect x="1" y="1" width="46" height="46" rx="15" fill="#000" stroke="#383f2b"/>
+      <defs><linearGradient id="ember" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#8058c2"/><stop offset=".56" stop-color="#c4a4fb"/><stop offset="1" stop-color="#e7dbfe"/></linearGradient></defs>
+      <rect x="1" y="1" width="46" height="46" rx="15" fill="#000" stroke="#322b3f"/>
       <path d="M9 32 18 13l8 14 9-15-6 23-7-9-5 8Z" fill="url(#ember)"/>
-      <path d="m35 8 1.5 3.5L40 13l-3.5 1.5L35 18l-1.5-3.5L30 13l3.5-1.5Z" fill="#f2ffd7"/>
+      <path d="m35 8 1.5 3.5L40 13l-3.5 1.5L35 18l-1.5-3.5L30 13l3.5-1.5Z" fill="#ece2fe"/>
     </svg>
     <h1>Conéctate a tu servidor</h1>
-    <p>Escribe la dirección del servidor de NovaStream. Después iniciarás sesión con tu usuario y contraseña.</p>
+    <p>Escribe la dirección del servidor de UmbraStream. Después iniciarás sesión con tu usuario y contraseña.</p>
   </header>
   <section id="servers" hidden aria-label="Servidores guardados">
     <h2>Tus servidores</h2>
@@ -95,7 +95,7 @@
       badge.textContent = (server.name || 'N').trim().charAt(0).toUpperCase();
       const text = document.createElement('div');
       const name = document.createElement('strong');
-      name.textContent = server.name || 'NovaStream';
+      name.textContent = server.name || 'UmbraStream';
       const where = document.createElement('span');
       where.textContent = server.address + (server.current ? ' · último usado' : '');
       text.append(name, where);
@@ -123,7 +123,7 @@
     form.hidden = any;
     title.textContent = any ? 'Elige un servidor' : 'Conéctate a tu servidor';
     intro.textContent = any ? 'Tus sesiones se conservan: al volver a un servidor no tendrás que iniciar sesión de nuevo.'
-      : 'Escribe la dirección del servidor de NovaStream. Después iniciarás sesión con tu usuario y contraseña.';
+      : 'Escribe la dirección del servidor de UmbraStream. Después iniciarás sesión con tu usuario y contraseña.';
   }
   toggle.addEventListener('click', () => { form.hidden = false; toggle.hidden = true; address.value = ''; address.focus(); });
   window.novaPrepare = (value, message, saved) => {

@@ -1,14 +1,14 @@
-NovaStream Player · componentes de terceros
+UmbraStream Player · componentes de terceros
 ==========================================
 
-El reproductor nativo de NovaStream Player usa libmpv y FFmpeg. Se distribuyen como bibliotecas
+El reproductor nativo de UmbraStream Player usa libmpv y FFmpeg. Se distribuyen como bibliotecas
 dinámicas separadas, sin modificar, compiladas sin componentes GPL (mpv con -Dgpl=false y FFmpeg
 sin --enable-gpl ni --enable-nonfree). Se rigen por la GNU Lesser General Public License (LGPL),
 cuyos textos acompañan a este archivo (LGPL-2.1.txt, LGPL-3.0.txt y GPL-3.0.txt, al que remite la LGPL 3).
 
 Puedes sustituir estas bibliotecas por otra versión compatible:
-  · Mac: NovaStream Player.app/Contents/Frameworks (libmpv.dylib y las bibliotecas que la acompañan).
-  · Windows: coloca libmpv-2.dll junto a «NovaStream Player.exe» y la app la usará en lugar de la incluida.
+  · Mac: UmbraStream Player.app/Contents/Frameworks (libmpv.dylib y las bibliotecas que la acompañan).
+  · Windows: coloca libmpv-2.dll junto a «UmbraStream Player.exe» y la app la usará en lugar de la incluida.
 
 mpv / libmpv · LGPL 2.1 o posterior · https://github.com/mpv-player/mpv
 FFmpeg (libavcodec, libavformat, libavfilter, libavutil, libswresample, libswscale) · LGPL 2.1 o posterior,
@@ -32,4 +32,4 @@ Compilaciones usadas, con su código fuente y sus scripts de compilación:
     https://github.com/zhongfly/mpv-winbuild/releases/tag/2026-11-20-ee54be6e1d
 
 Si necesitas una copia del código fuente de estas bibliotecas y no puedes obtenerla en esas direcciones,
-escribe al autor de NovaStream a través del repositorio MitsuriKan255/NovaStream-Downloads.
+escribe al autor de UmbraStream a través del repositorio MitsuriKan255/UmbraStream-Downloads.

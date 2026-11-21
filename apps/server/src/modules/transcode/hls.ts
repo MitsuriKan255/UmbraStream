@@ -34,7 +34,7 @@ export class Transcodes {
       if (entry.isDirectory() && /^[a-f0-9]{40}$/.test(entry.name)) await rm(join(this.root, entry.name), { recursive: true, force: true });
     }
     this.timer = setInterval(() => {
-      this.cleaning ??= this.clean().catch(() => console.error('NovaStream: no se pudo limpiar la caché de vídeo.'))
+      this.cleaning ??= this.clean().catch(() => console.error('UmbraStream: no se pudo limpiar la caché de vídeo.'))
         .finally(() => { this.cleaning = undefined; });
     }, 12000);
     this.timer.unref();

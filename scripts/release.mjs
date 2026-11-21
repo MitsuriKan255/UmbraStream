@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Prepara y publica una versión de NovaStream.
+// Prepara y publica una versión de UmbraStream.
 //
 //   npm run release -- bump 0.4.0      Cambia la versión en todos los archivos y añade su apartado a CHANGELOG.md y RELEASES.md.
 //   npm run release                    Compila, empaqueta y verifica los ZIP en ../NovaInstaller (no publica nada).
-//   npm run release -- --publish       Además sube el código al repo privado y crea la release en NovaStream-Downloads.
+//   npm run release -- --publish       Además sube el código al repo privado y crea la release en UmbraStream-Downloads.
 //
 // Opciones: --skip-tests, --prerelease, --check (compila y verifica sin tocar NovaInstaller ni publicar).
 import { createHash } from 'node:crypto';
@@ -24,7 +24,7 @@ import { bundledFile, checkLicense, checkMacLibmpv, licenseFiles, prepareLibmpv,
 const root = fileURLToPath(new URL('../', import.meta.url));
 const installer = resolve(root, '..', 'NovaInstaller');
 const cache = join(root, '.cache', 'release');
-const downloadsRepo = 'MitsuriKan255/NovaStream-Downloads';
+const downloadsRepo = 'MitsuriKan255/UmbraStream-Downloads';
 const nodeVersion = 'v26.13.1';
 const dotnetChannel = '10.0';
 const args = process.argv.slice(2);
@@ -36,8 +36,8 @@ const englishPlaceholder = '- (describe the changes in English)';
 
 const editions = [
   // Paquetes del actualizador automático. Las personas descargan los instaladores (.pkg y .exe) que se crean a partir de ellos.
-  { key: 'mac', asset: 'macOS-universal', leeme: 'macos.txt', bundleId: 'local.novastream.portable', app: 'NovaStream.app' },
-  { key: 'player', asset: 'Player-macOS', leeme: 'player.txt', bundleId: 'local.novastream.player', app: 'NovaStream Player.app' },
+  { key: 'mac', asset: 'macOS-universal', leeme: 'macos.txt', bundleId: 'local.novastream.portable', app: 'UmbraStream.app' },
+  { key: 'player', asset: 'Player-macOS', leeme: 'player.txt', bundleId: 'local.novastream.player', app: 'UmbraStream Player.app' },
   { key: 'windows', asset: 'Windows-x64', leeme: 'windows.txt' },
   { key: 'winplayer', asset: 'Player-Windows-x64', leeme: 'player-windows.txt' }
 ];
@@ -187,7 +187,7 @@ async function prepareDownloads(target) {
 // ---------- Compilación ----------
 
 async function buildAll(version, stage) {
-  step('Compilando NovaStream ' + version);
+  step('Compilando UmbraStream ' + version);
   await exec('npm', ['run', 'db:generate']);
   await exec('npm', ['run', 'build']);
   if (!flag('--skip-tests')) {
@@ -199,7 +199,7 @@ async function buildAll(version, stage) {
   step('Descargando Node.js ' + nodeVersion + ', motores de Prisma y SDK de .NET');
   await prepareDownloads(join(stage, 'download'));
 
-  // libmpv para el reproductor nativo de NovaStream Player: arm64 en Mac y x64 en Windows, compilaciones LGPL con suma SHA-256 fijada.
+  // libmpv para el reproductor nativo de UmbraStream Player: arm64 en Mac y x64 en Windows, compilaciones LGPL con suma SHA-256 fijada.
   step('Descargando y verificando libmpv');
   const mpv = await prepareLibmpv(join(stage, 'libmpv'));
   console.log('  ✓ ' + Object.keys(mpv.mac.sums).length + ' bibliotecas para Mac (arm64) y libmpv-2.dll para Windows (x64), compilaciones LGPL');
@@ -221,7 +221,7 @@ async function buildAll(version, stage) {
     '-p:DebugType=none', '-o', published, '--nologo'], { env: { DOTNET_CLI_TELEMETRY_OPTOUT: '1', DOTNET_NOLOGO: '1', DOTNET_ROOT: join(stage, 'download', 'dotnet') } });
   await copyFile(join(published, 'NovaStream.exe'), join(stage, 'windows', 'NovaStream.exe'));
 
-  step('Compilando NovaStream Player para Windows');
+  step('Compilando UmbraStream Player para Windows');
   await dotnet(stage, ['publish', 'apps/windows-player/NovaStreamPlayer.csproj', '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
     '-p:DebugType=none', '-p:MpvDll=' + join(mpv.windows.folder, 'libmpv-2.dll'), '-o', join(stage, 'dotnet-player'), '--nologo']);
   await mkdir(join(stage, 'winplayer'), { recursive: true });
@@ -229,10 +229,10 @@ async function buildAll(version, stage) {
 
   step('Compilando las apps de macOS');
   await mkdir(join(stage, 'mac'), { recursive: true });
-  await exec('sh', ['scripts/build-macos.sh'], { env: { NOVA_MAC_RUNTIME_DIR: join(stage, 'mac-runtime'), NOVA_MAC_APP_OUTPUT: join(stage, 'mac', 'NovaStream.app') } });
+  await exec('sh', ['scripts/build-macos.sh'], { env: { NOVA_MAC_RUNTIME_DIR: join(stage, 'mac-runtime'), NOVA_MAC_APP_OUTPUT: join(stage, 'mac', 'UmbraStream.app') } });
 
-  step('Compilando NovaStream Player');
-  await exec('sh', ['scripts/build-player.sh'], { env: { NOVA_PLAYER_OUTPUT: join(stage, 'player', 'NovaStream Player.app'), NOVA_LIBMPV_DIR: mpv.mac.folder } });
+  step('Compilando UmbraStream Player');
+  await exec('sh', ['scripts/build-player.sh'], { env: { NOVA_PLAYER_OUTPUT: join(stage, 'player', 'UmbraStream Player.app'), NOVA_LIBMPV_DIR: mpv.mac.folder } });
   return mpv;
 }
 
@@ -263,18 +263,18 @@ async function packageAll(version, stage, output) {
     await copyFile(join(root, 'LICENSE'), join(folder, 'LICENSE'));
     const leeme = (await readFile(join(root, 'scripts', 'leeme', edition.leeme), 'utf8')).replaceAll('{{version}}', version);
     await writeFile(join(folder, 'LEEME.txt'), leeme);
-    const zip = join(output, 'NovaStream-' + version + '-' + edition.asset + '.zip');
+    const zip = join(output, 'UmbraStream-' + version + '-' + edition.asset + '.zip');
     await exec('/usr/bin/ditto', ['-c', '-k', '--norsrc', '--noextattr', '--noqtn', '--noacl', folder, zip]);
     zips.push({ edition, zip, folder });
   }
   step('Creando los instaladores');
   const zipOf = key => zips.find(item => item.edition.key === key).zip;
-  const pkg = join(output, 'NovaStream-' + version + '-macOS.pkg');
-  await exec('sh', ['scripts/build-pkg.sh', join(stage, 'mac', 'NovaStream.app'), join(stage, 'player', 'NovaStream Player.app'), version, pkg]);
+  const pkg = join(output, 'UmbraStream-' + version + '-macOS.pkg');
+  await exec('sh', ['scripts/build-pkg.sh', join(stage, 'mac', 'UmbraStream.app'), join(stage, 'player', 'UmbraStream Player.app'), version, pkg]);
   await dotnet(stage, ['publish', 'apps/windows-setup/NovaStreamSetup.csproj', '-c', 'Release', '-r', 'win-x64', '--self-contained', 'true',
     '-p:DebugType=none', '-p:ServerPayload=' + zipOf('windows'), '-p:PlayerPayload=' + zipOf('winplayer'), '-o', join(stage, 'dotnet-setup'), '--nologo']);
-  const setup = join(output, 'NovaStream-' + version + '-Windows-Setup.exe');
-  await copyFile(join(stage, 'dotnet-setup', 'Instalar NovaStream.exe'), setup);
+  const setup = join(output, 'UmbraStream-' + version + '-Windows-Setup.exe');
+  await copyFile(join(stage, 'dotnet-setup', 'Instalar UmbraStream.exe'), setup);
   const installers = { pkg, setup };
 
   const sums = [];
@@ -426,19 +426,19 @@ async function verifyInstallers(version, { pkg, setup }, zips) {
     await exec('/usr/sbin/pkgutil', ['--expand', pkg, expanded]);
     const distribution = await readFile(join(expanded, 'Distribution'), 'utf8');
     if (!distribution.includes('hostArchitectures="arm64"')) throw new Error('El instalador de macOS debe limitarse a Apple Silicon.');
-    const info = await readFile(join(expanded, 'NovaStream.pkg', 'PackageInfo'), 'utf8');
-    for (const [name, id] of [['NovaStream Server.app', 'local.novastream.portable'], ['NovaStream Player.app', 'local.novastream.player']]) {
+    const info = await readFile(join(expanded, 'UmbraStream.pkg', 'PackageInfo'), 'utf8');
+    for (const [name, id] of [['UmbraStream Server.app', 'local.novastream.portable'], ['UmbraStream Player.app', 'local.novastream.player']]) {
       const bundle = info.match(new RegExp('<bundle path="\\./Applications/' + name.replace('.', '\\.') + '" id="([^"]+)" CFBundleShortVersionString="([^"]+)"'));
       if (!bundle || bundle[1] !== id || bundle[2] !== version) throw new Error('El instalador de macOS no contiene ' + name + ' ' + version);
     }
     if (!/relocatable="false"/.test(info)) throw new Error('El instalador de macOS podría instalar las apps fuera de Aplicaciones.');
-    for (const script of ['preinstall', 'postinstall']) await access(join(expanded, 'NovaStream.pkg', 'Scripts', script));
-    console.log('  ✓ ' + pkg.split('/').at(-1) + ' · NovaStream Server y NovaStream Player · ' + Math.round((await stat(pkg)).size / 1048576) + ' MB');
+    for (const script of ['preinstall', 'postinstall']) await access(join(expanded, 'UmbraStream.pkg', 'Scripts', script));
+    console.log('  ✓ ' + pkg.split('/').at(-1) + ' · UmbraStream Server y UmbraStream Player · ' + Math.round((await stat(pkg)).size / 1048576) + ' MB');
   } finally { await rm(out, { recursive: true, force: true }); }
   const payload = (await stat(zips.find(item => item.edition.key === 'windows').zip)).size + (await stat(zips.find(item => item.edition.key === 'winplayer').zip)).size;
   const size = (await stat(setup)).size;
   if (size < payload) throw new Error('El instalador de Windows no contiene las dos apps.');
-  console.log('  ✓ ' + setup.split('/').at(-1) + ' · NovaStream Server y NovaStream Player · ' + Math.round(size / 1048576) + ' MB');
+  console.log('  ✓ ' + setup.split('/').at(-1) + ' · UmbraStream Server y UmbraStream Player · ' + Math.round(size / 1048576) + ' MB');
 }
 
 // ---------- NovaInstaller ----------
@@ -446,7 +446,7 @@ async function verifyInstallers(version, { pkg, setup }, zips) {
 // NovaInstaller guarda lo que se publica: un instalador por sistema y, en Releases, todos los archivos de cada versión.
 async function updateInstaller(version, { pkg, setup }) {
   step('Actualizando ' + installer);
-  for (const [folder, file, name, leeme] of [['MacOS', pkg, 'Instalar NovaStream.pkg', 'instalar-macos.txt'], ['Windows', setup, 'Instalar NovaStream.exe', 'instalar-windows.txt']]) {
+  for (const [folder, file, name, leeme] of [['MacOS', pkg, 'Instalar UmbraStream.pkg', 'instalar-macos.txt'], ['Windows', setup, 'Instalar UmbraStream.exe', 'instalar-windows.txt']]) {
     const target = join(installer, folder);
     const fresh = target + '.nuevo';
     await rm(fresh, { recursive: true, force: true });
@@ -471,20 +471,20 @@ async function publish(version, notes, output, zips, installers) {
 
   step('Subiendo el código al repositorio privado');
   const tags = await exec('git', ['tag', '--list', tag], { capture: true });
-  if (!tags.trim()) await exec('git', ['tag', '-a', tag, '-m', 'NovaStream ' + version]);
+  if (!tags.trim()) await exec('git', ['tag', '-a', tag, '-m', 'UmbraStream ' + version]);
   await exec('git', ['push', 'origin', 'HEAD:main']);
   await exec('git', ['push', 'origin', tag]);
 
   step('Creando la release ' + tag + ' en ' + downloadsRepo);
   // La descripción de la release se publica en inglés con las notas de RELEASES.md.
   const body = '## Download\n\n' +
-    '- **NovaStream-' + version + '-macOS.pkg** · Installer for Macs with Apple Silicon. Installs NovaStream Server and NovaStream Player in Applications.\n' +
-    '- **NovaStream-' + version + '-Windows-Setup.exe** · Installer for Windows 11 (Intel or AMD). Installs NovaStream Server and NovaStream Player.\n\n' +
+    '- **UmbraStream-' + version + '-macOS.pkg** · Installer for Macs with Apple Silicon. Installs UmbraStream Server and UmbraStream Player in Applications.\n' +
+    '- **UmbraStream-' + version + '-Windows-Setup.exe** · Installer for Windows 11 (Intel or AMD). Installs UmbraStream Server and UmbraStream Player.\n\n' +
     "## What's new\n\n" + notes + '\n\n## Other files\n\n' +
     "The ZIP files are used by the apps' automatic updates; you don't need to download them. `SHA256SUMS.txt` contains the checksums of every file.\n";
   const notesFile = join(output, 'notas.md');
   await writeFile(notesFile, body);
-  await exec('gh', ['release', 'create', tag, '-R', downloadsRepo, '--title', 'NovaStream ' + version, '--notes-file', notesFile,
+  await exec('gh', ['release', 'create', tag, '-R', downloadsRepo, '--title', 'UmbraStream ' + version, '--notes-file', notesFile,
     ...(flag('--prerelease') ? ['--prerelease'] : []), installers.pkg, installers.setup, ...zips.map(item => item.zip), join(output, 'SHA256SUMS.txt')]);
 
   step('Comprobando que el actualizador encuentra la versión');
@@ -495,7 +495,7 @@ async function publish(version, notes, output, zips, installers) {
   }
   const published = releases.find(item => item.tag_name === tag)?.assets ?? [];
   for (const name of ['Player-macOS.zip', 'Player-Windows-x64.zip', 'macOS.pkg', 'Windows-Setup.exe']) {
-    if (!published.some(asset => asset.name === 'NovaStream-' + version + '-' + name && /^sha256:[a-f0-9]{64}$/.test(asset.digest ?? ''))) {
+    if (!published.some(asset => asset.name === 'UmbraStream-' + version + '-' + name && /^sha256:[a-f0-9]{64}$/.test(asset.digest ?? ''))) {
       throw new Error('La release no tiene ' + name + ' con su suma SHA-256.');
     }
   }

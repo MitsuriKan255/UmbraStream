@@ -15,7 +15,7 @@ function locations() {
       })];
   }
   const volumes = process.platform === 'darwin' ? ['/Volumes'] : ['/mnt', '/media', '/srv'];
-  return [{ name: 'Carpeta personal', path: homedir() }, { name: 'Carpeta de NovaStream', path: process.cwd() },
+  return [{ name: 'Carpeta personal', path: homedir() }, { name: 'Carpeta de UmbraStream', path: process.cwd() },
     ...volumes.map(path => ({ name: path, path })), { name: 'Sistema de archivos', path: '/' }];
 }
 
@@ -42,14 +42,14 @@ export function folderBrowseRoutes(app: FastifyInstance, ctx: Context) {
       return { path: null, parent: null, selectable: false,
         entries: [...new Map(entries.filter(entry => entry !== null).map(entry => [entry.path, entry])).values()] };
     }
-    if (!isAbsolute(path) || !canBrowse(resolve(path))) throw new HttpError(400, 'La carpeta está fuera de las rutas que NovaStream puede explorar.');
+    if (!isAbsolute(path) || !canBrowse(resolve(path))) throw new HttpError(400, 'La carpeta está fuera de las rutas que UmbraStream puede explorar.');
     // Enumerating arbitrary UNC shares can trigger a Windows authentication attempt.
     if (process.platform === 'win32' && !/^[a-z]:[\\/]/i.test(path) && !allowed.some(root => contains(root, path))) {
       throw new HttpError(400, 'Pega la ruta de red en el formulario o configúrala en MEDIA_ROOTS.');
     }
     const canonical = await openDirectory(path);
     if (!canonical || !canBrowse(canonical)) throw new HttpError(400, 'No se pudo abrir esta carpeta en el servidor.');
-    const directory = await opendir(canonical).catch(() => { throw new HttpError(400, 'NovaStream no tiene acceso a esta carpeta.'); });
+    const directory = await opendir(canonical).catch(() => { throw new HttpError(400, 'UmbraStream no tiene acceso a esta carpeta.'); });
     const entries: { name: string; path: string }[] = [];
     let truncated = false;
     try {

@@ -79,7 +79,7 @@ async function checkFolder(folder: string) {
   if (!isAbsolute(folder)) throw new HttpError(400, 'Indica una ruta absoluta para la carpeta de copias.');
   const entry = await stat(folder).catch(() => null);
   if (!entry?.isDirectory()) throw new HttpError(400, 'La carpeta de copias no existe o no está disponible.');
-  await access(folder, constants.W_OK).catch(() => { throw new HttpError(400, 'NovaStream no puede escribir en esa carpeta.'); });
+  await access(folder, constants.W_OK).catch(() => { throw new HttpError(400, 'UmbraStream no puede escribir en esa carpeta.'); });
 }
 
 async function newestFirst(folder: string) {
@@ -171,7 +171,7 @@ export class BackupService {
         const snapshot = join(temporary, 'novastream.db');
         const assets = join(temporary, 'custom-artwork');
         const createdAt = new Date().toISOString();
-        const name = 'NovaStream-' + createdAt.replace(/[:.]/g, '-') + '.tar.gz';
+        const name = 'UmbraStream-' + createdAt.replace(/[:.]/g, '-') + '.tar.gz';
         await mkdir(assets, { mode: 0o700 });
         const capture = async () => {
           await ctx.db.$executeRaw`VACUUM INTO ${snapshot}`;

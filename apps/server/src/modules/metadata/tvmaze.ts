@@ -14,7 +14,7 @@ async function fetchMaze<T>(path: string): Promise<T | undefined> {
   let url = new URL(path, 'https://api.tvmaze.com');
   for (let i = 0; i < 2; i++) {
     if (url.origin !== 'https://api.tvmaze.com') break;
-    const response = await fetch(url, { signal: AbortSignal.timeout(6500), redirect: 'manual', headers: { 'User-Agent': 'NovaStream/0.1' } });
+    const response = await fetch(url, { signal: AbortSignal.timeout(6500), redirect: 'manual', headers: { 'User-Agent': 'UmbraStream/0.1' } });
     const destination = response.headers.get('location');
     if (response.status === 301 && destination) { url = new URL(destination, url); continue; }
     if (response.status === 404) return;

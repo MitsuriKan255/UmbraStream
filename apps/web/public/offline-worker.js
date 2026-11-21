@@ -1,5 +1,5 @@
-const name = 'novastream-offline-v1';
-const shell = ['/offline.html', '/offline.css', '/offline-player.js', '/nova.svg'];
+const name = 'novastream-offline-v2';
+const shell = ['/offline.html', '/offline.css', '/offline-player.js', '/umbra.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(name).then(cache => cache.addAll(shell)).then(() => self.skipWaiting()));

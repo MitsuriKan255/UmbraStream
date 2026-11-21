@@ -14,7 +14,7 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
     });
   } catch (error) {
     if (init?.signal?.aborted) throw error;
-    throw new ApiError(0, 'No se pudo contactar con NovaStream.');
+    throw new ApiError(0, 'No se pudo contactar con UmbraStream.');
   }
   if (!result.ok) {
     if (result.status === 401 && !path.startsWith('/api/auth/')) window.dispatchEvent(new Event('nova:session-expired'));

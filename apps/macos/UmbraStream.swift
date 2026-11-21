@@ -2,9 +2,10 @@ import AppKit
 import UserNotifications
 
 @main
-struct NovaStreamLauncher {
+struct UmbraStreamLauncher {
     @MainActor
     static func main() {
+        if BundleRename.relaunchIfNeeded(from: "NovaStream Server.app", to: "UmbraStream Server.app") { return }
         let app = NSApplication.shared
         app.setActivationPolicy(.accessory)
         let delegate = LauncherDelegate()
@@ -43,8 +44,8 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = menuLogo()
-        item.button?.setAccessibilityLabel("NovaStream")
-        let menu = NSMenu(title: "NovaStream")
+        item.button?.setAccessibilityLabel("UmbraStream")
+        let menu = NSMenu(title: "UmbraStream")
         menu.autoenablesItems = false
         status.isEnabled = false
         menu.addItem(status)
@@ -56,7 +57,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
         menu.addItem(.separator())
         add(to: menu, key: "settings", title: "Preferencias…", action: #selector(openPreferences), shortcut: ",")
         add(to: menu, key: "updates", title: "Buscar actualizaciones", action: #selector(checkForUpdates), shortcut: "")
-        add(to: menu, key: "quit", title: "Salir de NovaStream", action: #selector(quit), shortcut: "q")
+        add(to: menu, key: "quit", title: "Salir de UmbraStream", action: #selector(quit), shortcut: "q")
         item.menu = menu
         statusItem = item
         updateStartup?.report("starting")
@@ -86,12 +87,12 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
     private func updateMenu() {
         let state = server.state
         status.title = state.label
-        statusItem?.button?.toolTip = "NovaStream · " + state.label
+        statusItem?.button?.toolTip = "UmbraStream · " + state.label
         actions["browser"]?.isEnabled = state.ready && !shuttingDown
         actions["web"]?.isEnabled = state.ready && !shuttingDown
         actions["settings"]?.isEnabled = !shuttingDown
         actions["updates"]?.isEnabled = !shuttingDown && !updating
-        actions["updates"]?.title = availableVersion.map { "Instalar NovaStream " + $0 + "…" } ?? "Buscar actualizaciones"
+        actions["updates"]?.title = availableVersion.map { "Instalar UmbraStream " + $0 + "…" } ?? "Buscar actualizaciones"
         actions["quit"]?.isEnabled = !shuttingDown && !updating
         actions["restart"]?.title = state.ready || server.ownsServer ? "Reiniciar servidor" : "Iniciar servidor"
         let external: Bool
@@ -107,7 +108,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
 
     @objc private func openWeb() {
         guard let address = server.url else { return }
-        // Con NovaStream Player instalado, «Abrir como app» lo abre ya conectado a este servidor.
+        // Con UmbraStream Player instalado, «Abrir como app» lo abre ya conectado a este servidor.
         if NSWorkspace.shared.urlForApplication(withBundleIdentifier: "local.novastream.player") != nil,
            var link = URLComponents(string: "novastream-player://connect") {
             link.queryItems = [URLQueryItem(name: "server", value: address.absoluteString)]
@@ -130,7 +131,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
             do {
                 let bundle = Bundle.main
                 guard let (command, current, type) = updateContext() else {
-                    throw Problem.message("Las actualizaciones automáticas son para NovaStream Server instalado con el instalador. Esta copia se actualiza recompilando el proyecto.")
+                    throw Problem.message("Las actualizaciones automáticas son para UmbraStream Server instalado con el instalador. Esta copia se actualiza recompilando el proyecto.")
                 }
                 progress.show("Buscando actualizaciones…")
                 let release = try await command.request(["check", current, type])
@@ -140,11 +141,11 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
                 switch release.state {
                 case "current":
                     alert.messageText = "Ya tienes la última versión"
-                    alert.informativeText = "NovaStream " + current
+                    alert.informativeText = "UmbraStream " + current
                     alert.runModal()
                 case "available":
                     guard let version = release.version else { throw Problem.message("La publicación no indica su versión.") }
-                    alert.messageText = "NovaStream " + version + " disponible"
+                    alert.messageText = "UmbraStream " + version + " disponible"
                     alert.informativeText = "Versión instalada " + current
                     if let notes = release.notes, !notes.isEmpty {
                         let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: 390, height: 150))
@@ -160,20 +161,20 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
                     alert.addButton(withTitle: "Ahora no")
                     guard alert.runModal() == .alertFirstButtonReturn else { return }
                     if case .external = server.state {
-                        throw Problem.message("Cierra la otra instancia de NovaStream antes de actualizar.")
+                        throw Problem.message("Cierra la otra instancia de UmbraStream antes de actualizar.")
                     }
-                    progress.show("Descargando y verificando NovaStream " + version + "…")
+                    progress.show("Descargando y verificando UmbraStream " + version + "…")
                     pendingUpdate = try await command.request(["prepare", bundle.bundlePath, type, current, version,
                         String(ProcessInfo.processInfo.processIdentifier)])
                     progress.close()
                     Self.requestQuit()
                 case "feed-unavailable":
                     alert.messageText = "No se pudieron consultar las publicaciones"
-                    alert.informativeText = "Puedes consultar las descargas de NovaStream en GitHub."
+                    alert.informativeText = "Puedes consultar las descargas de UmbraStream en GitHub."
                     alert.addButton(withTitle: "Abrir publicaciones")
                     alert.addButton(withTitle: "Cerrar")
                     if alert.runModal() == .alertFirstButtonReturn,
-                       let address = URL(string: "https://github.com/MitsuriKan255/NovaStream-Downloads/releases") {
+                       let address = URL(string: "https://github.com/MitsuriKan255/UmbraStream-Downloads/releases") {
                         NSWorkspace.shared.open(address)
                     }
                 default:
@@ -222,7 +223,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
         let center = UNUserNotificationCenter.current()
         guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return }
         let content = UNMutableNotificationContent()
-        content.title = "NovaStream " + version + " disponible"
+        content.title = "UmbraStream " + version + " disponible"
         content.body = "Pulsa para ver las novedades e instalarla."
         try? await center.add(UNNotificationRequest(identifier: "update-" + version, content: content, trigger: nil))
     }
@@ -293,7 +294,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
                     await server.resumeAfterShutdown()
                 }
             } else if !stopped {
-                showError(Problem.message("NovaStream todavía está cerrando su servidor. Inténtalo nuevamente."))
+                showError(Problem.message("UmbraStream todavía está cerrando su servidor. Inténtalo nuevamente."))
             }
             pendingUpdate = nil
             if !stopped {
@@ -308,7 +309,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
     private func showError(_ error: Error) {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "NovaStream"
+        alert.messageText = "UmbraStream"
         alert.informativeText = error.localizedDescription
         alert.alertStyle = .warning
         alert.runModal()
@@ -316,7 +317,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
 
     private func menuLogo() -> NSImage {
         let icon = NSImage(size: NSSize(width: 19, height: 19), flipped: false) { _ in
-            // The rising stroke and the four-point star are NovaStream's mark.
+            // The rising stroke and the four-point star are UmbraStream's mark.
             NSColor.labelColor.setFill()
             let mark = NSBezierPath()
             mark.move(to: NSPoint(x: 1.4, y: 4.6))
@@ -335,7 +336,29 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
             return true
         }
         icon.isTemplate = true
-        icon.accessibilityDescription = "Logo de NovaStream"
+        icon.accessibilityDescription = "Logo de UmbraStream"
         return icon
+    }
+}
+
+/// Las copias actualizadas desde NovaStream conservan el nombre antiguo del paquete. La primera vez que se abren
+/// fuera de una actualización se renombran y se vuelven a abrir con el nombre nuevo.
+enum BundleRename {
+    static func relaunchIfNeeded(from old: String, to new: String) -> Bool {
+        let current = Bundle.main.bundleURL
+        let arguments = CommandLine.arguments.dropFirst()
+        guard current.lastPathComponent == old, !arguments.contains(where: { $0.hasPrefix("--nova-update") }) else { return false }
+        let target = current.deletingLastPathComponent().appendingPathComponent(new)
+        let fm = FileManager.default
+        guard !fm.fileExists(atPath: target.path), fm.isWritableFile(atPath: current.deletingLastPathComponent().path) else { return false }
+        do { try fm.moveItem(at: current, to: target) } catch { return false }
+        let open = Process()
+        open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        open.arguments = ["-n", target.path] + (arguments.isEmpty ? [] : ["--args"] + arguments)
+        do { try open.run() } catch {
+            try? fm.moveItem(at: target, to: current)
+            return false
+        }
+        return true
     }
 }

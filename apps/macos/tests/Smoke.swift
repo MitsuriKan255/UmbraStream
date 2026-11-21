@@ -9,7 +9,7 @@ struct Smoke {
         guard args.count == 4 else { exit(2) }
         let root = URL(fileURLWithPath: args[1], isDirectory: true)
         let state = URL(fileURLWithPath: args[2], isDirectory: true)
-        let agent = root.appendingPathComponent("NovaStream.app/Contents/MacOS/NovaProcess")
+        let agent = root.appendingPathComponent("UmbraStream.app/Contents/MacOS/NovaProcess")
         let server = Server(root: root, processLauncher: agent, stateDirectory: state)
         do {
             try server.save(Preferences(node: args[3]))
@@ -75,7 +75,7 @@ struct Smoke {
                 try? await Task.sleep(nanoseconds: 125_000_000)
             }
             guard owned.allSatisfy({ Darwin.kill(-$0, 0) != 0 }) else {
-                throw Problem.message("Quedaron procesos del grupo de NovaStream.")
+                throw Problem.message("Quedaron procesos del grupo de UmbraStream.")
             }
             let logs = try String(contentsOf: server.log, encoding: .utf8)
             guard logs.contains("Server listening") else { throw Problem.message("Falta el mensaje de arranque en los logs.") }

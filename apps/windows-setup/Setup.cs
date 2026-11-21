@@ -14,7 +14,7 @@ internal static class Program
         ApplicationConfiguration.Initialize();
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000))
         {
-            MessageBox.Show("NovaStream requiere Windows 11.", "Instalar NovaStream", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            MessageBox.Show("UmbraStream requiere Windows 11.", "Instalar UmbraStream", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
         Application.Run(new SetupWindow());
@@ -24,22 +24,22 @@ internal static class Program
 internal sealed class SetupWindow : Form
 {
     private static readonly string Version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
-    private readonly string defaultFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "NovaStream");
+    private readonly string defaultFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "UmbraStream");
     private readonly Panel options = new() { Dock = DockStyle.Fill, Padding = new Padding(24) };
     private readonly Panel working = new() { Dock = DockStyle.Fill, Padding = new Padding(24), Visible = false };
-    private readonly CheckBox server = new() { Text = "NovaStream Server", Checked = true, AutoSize = true, Font = new Font(SystemFonts.MessageBoxFont!, FontStyle.Bold) };
-    private readonly CheckBox player = new() { Text = "NovaStream Player", Checked = true, AutoSize = true, Font = new Font(SystemFonts.MessageBoxFont!, FontStyle.Bold) };
+    private readonly CheckBox server = new() { Text = "UmbraStream Server", Checked = true, AutoSize = true, Font = new Font(SystemFonts.MessageBoxFont!, FontStyle.Bold) };
+    private readonly CheckBox player = new() { Text = "UmbraStream Player", Checked = true, AutoSize = true, Font = new Font(SystemFonts.MessageBoxFont!, FontStyle.Bold) };
     private readonly CheckBox desktop = new() { Text = "Crear accesos directos en el escritorio", Checked = true, AutoSize = true };
     private readonly TextBox folder = new() { ReadOnly = true, Width = 380 };
     private readonly Button install = new() { Text = "Instalar", Width = 110, Height = 32 };
     private readonly Label status = new() { AutoSize = true, MaximumSize = new Size(500, 0) };
     private readonly ProgressBar progress = new() { Width = 500, Height = 14, Style = ProgressBarStyle.Marquee };
     private readonly Button finish = new() { Text = "Finalizar", Width = 110, Height = 32, Visible = false };
-    private readonly CheckBox launch = new() { Text = "Abrir NovaStream al terminar", Checked = true, AutoSize = true, Visible = false };
+    private readonly CheckBox launch = new() { Text = "Abrir UmbraStream al terminar", Checked = true, AutoSize = true, Visible = false };
 
     public SetupWindow()
     {
-        Text = "Instalar NovaStream " + Version;
+        Text = "Instalar UmbraStream " + Version;
         AutoScaleMode = AutoScaleMode.Dpi;
         ClientSize = new Size(560, 430);
         FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -58,8 +58,8 @@ internal sealed class SetupWindow : Form
         var change = new Button { Text = "Cambiar…", AutoSize = true };
         change.Click += (_, _) =>
         {
-            using var dialog = new FolderBrowserDialog { SelectedPath = folder.Text, Description = "Carpeta de instalación de NovaStream", UseDescriptionForTitle = true };
-            if (dialog.ShowDialog(this) == DialogResult.OK) folder.Text = Path.Combine(dialog.SelectedPath, "NovaStream");
+            using var dialog = new FolderBrowserDialog { SelectedPath = folder.Text, Description = "Carpeta de instalación de UmbraStream", UseDescriptionForTitle = true };
+            if (dialog.ShowDialog(this) == DialogResult.OK) folder.Text = Path.Combine(dialog.SelectedPath, "UmbraStream");
         };
         var location = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0, 4, 0, 12) };
         location.Controls.AddRange([folder, change]);
@@ -69,8 +69,8 @@ internal sealed class SetupWindow : Form
         install.Click += async (_, _) => await Install();
         buttons.Controls.AddRange([install, cancel]);
         flow.Controls.AddRange([
-            Paragraph("Instalar NovaStream " + Version, 15, FontStyle.Bold),
-            Paragraph("Elige qué quieres instalar. Se instala en tu usuario, sin permisos de administrador. Si ya tenías NovaStream, se actualiza y se conservan tus cuentas, bibliotecas y progreso."),
+            Paragraph("Instalar UmbraStream " + Version, 15, FontStyle.Bold),
+            Paragraph("Elige qué quieres instalar. Se instala en tu usuario, sin permisos de administrador. Si ya tenías UmbraStream, se actualiza y se conservan tus cuentas, bibliotecas y progreso."),
             server, Paragraph("El servidor multimedia. Organiza tus películas, series, música y fotos y las comparte con tus dispositivos. Aparece como un icono junto al reloj."),
             player, Paragraph("La app para ver tu biblioteca desde este PC o desde otro, sin usar el navegador."),
             desktop, Paragraph("Carpeta de instalación"), location, buttons
@@ -79,7 +79,7 @@ internal sealed class SetupWindow : Form
 
         var steps = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false };
         finish.Click += (_, _) => Finish();
-        steps.Controls.AddRange([Paragraph("Instalando NovaStream", 15, FontStyle.Bold), status, progress, launch, finish]);
+        steps.Controls.AddRange([Paragraph("Instalando UmbraStream", 15, FontStyle.Bold), status, progress, launch, finish]);
         working.Controls.Add(steps);
         Controls.AddRange([working, options]);
         server.CheckedChanged += (_, _) => install.Enabled = server.Checked || player.Checked;
@@ -100,8 +100,8 @@ internal sealed class SetupWindow : Form
         var running = Running(target);
         if (running.Count > 0)
         {
-            MessageBox.Show(this, "Cierra antes " + string.Join(" y ", running) + ". En NovaStream Server usa «Salir de NovaStream» en el icono junto al reloj.",
-                "Instalar NovaStream", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "Cierra antes " + string.Join(" y ", running) + ". En UmbraStream Server usa «Salir de UmbraStream» en el icono junto al reloj.",
+                "Instalar UmbraStream", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
         options.Visible = false;
@@ -114,39 +114,43 @@ internal sealed class SetupWindow : Form
                 Directory.CreateDirectory(target);
                 if (withServer)
                 {
-                    Invoke(() => SetStatus("Copiando NovaStream Server…"));
+                    Invoke(() => SetStatus("Copiando UmbraStream Server…"));
                     var destination = Path.Combine(target, "Server");
                     if (Directory.Exists(Path.Combine(destination, "runtime"))) Directory.Delete(Path.Combine(destination, "runtime"), true);
                     Extract("server.zip", destination);
                 }
                 if (withPlayer)
                 {
-                    Invoke(() => SetStatus("Copiando NovaStream Player…"));
+                    Invoke(() => SetStatus("Copiando UmbraStream Player…"));
                     Extract("player.zip", Path.Combine(target, "Player"));
                 }
                 Invoke(() => SetStatus("Creando los accesos directos…"));
                 var programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
                 var desktopFolder = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
                 foreach (var (enabled, name, exe) in new[] {
-                    (withServer, "NovaStream Server", Path.Combine(target, "Server", "NovaStream.exe")),
-                    (withPlayer, "NovaStream Player", Path.Combine(target, "Player", "NovaStream Player.exe")) })
+                    (withServer, "UmbraStream Server", Path.Combine(target, "Server", "NovaStream.exe")),
+                    (withPlayer, "UmbraStream Player", Path.Combine(target, "Player", "NovaStream Player.exe")) })
                 {
                     if (!enabled) continue;
                     Shortcut(Path.Combine(programs, name + ".lnk"), exe);
                     if (shortcuts) Shortcut(Path.Combine(desktopFolder, name + ".lnk"), exe);
                 }
+                // Accesos directos con el nombre anterior (NovaStream).
+                foreach (var old in new[] { "NovaStream Server.lnk", "NovaStream Player.lnk" })
+                    foreach (var folder in new[] { programs, desktopFolder })
+                        try { File.Delete(Path.Combine(folder, old)); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 if (withPlayer) RegisterPlayerLink(Path.Combine(target, "Player", "NovaStream Player.exe"));
                 RegisterUninstall(target);
             });
-            SetStatus("NovaStream " + Version + " está instalado. Encontrarás NovaStream Server y NovaStream Player en el menú Inicio.");
+            SetStatus("UmbraStream " + Version + " está instalado. Encontrarás UmbraStream Server y UmbraStream Player en el menú Inicio.");
             progress.Style = ProgressBarStyle.Continuous;
             progress.Value = progress.Maximum;
-            launch.Text = withServer ? "Abrir NovaStream Server al terminar" : "Abrir NovaStream Player al terminar";
+            launch.Text = withServer ? "Abrir UmbraStream Server al terminar" : "Abrir UmbraStream Player al terminar";
             launch.Visible = finish.Visible = true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
         {
-            MessageBox.Show(this, "No se pudo completar la instalación: " + error.Message, "Instalar NovaStream", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, "No se pudo completar la instalación: " + error.Message, "Instalar UmbraStream", MessageBoxButtons.OK, MessageBoxIcon.Error);
             working.Visible = false;
             options.Visible = true;
         }
@@ -219,7 +223,7 @@ internal sealed class SetupWindow : Form
     private static void RegisterPlayerLink(string exe)
     {
         using var key = Registry.CurrentUser.CreateSubKey(@"Software\Classes\novastream-player");
-        key.SetValue("", "URL:NovaStream Player");
+        key.SetValue("", "URL:UmbraStream Player");
         key.SetValue("URL Protocol", "");
         using var icon = key.CreateSubKey("DefaultIcon");
         icon.SetValue("", "\"" + exe + "\",0");
@@ -231,16 +235,17 @@ internal sealed class SetupWindow : Form
     {
         using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("uninstall.ps1")!)
         using (var reader = new StreamReader(stream))
-            File.WriteAllText(Path.Combine(target, "Desinstalar NovaStream.ps1"), reader.ReadToEnd(), new UTF8Encoding(true));
+            File.WriteAllText(Path.Combine(target, "Desinstalar UmbraStream.ps1"), reader.ReadToEnd(), new UTF8Encoding(true));
+        try { File.Delete(Path.Combine(target, "Desinstalar NovaStream.ps1")); } catch (IOException) { }
         long size = new DirectoryInfo(target).EnumerateFiles("*", SearchOption.AllDirectories).Sum(file => file.Length) / 1024;
         var icon = File.Exists(Path.Combine(target, "Server", "NovaStream.exe")) ? Path.Combine(target, "Server", "NovaStream.exe") : Path.Combine(target, "Player", "NovaStream Player.exe");
         using var key = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\NovaStream");
-        key.SetValue("DisplayName", "NovaStream");
+        key.SetValue("DisplayName", "UmbraStream");
         key.SetValue("DisplayVersion", Version);
         key.SetValue("Publisher", "Mitsuri");
         key.SetValue("DisplayIcon", icon);
         key.SetValue("InstallLocation", target);
-        key.SetValue("UninstallString", "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + Path.Combine(target, "Desinstalar NovaStream.ps1") + "\"");
+        key.SetValue("UninstallString", "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + Path.Combine(target, "Desinstalar UmbraStream.ps1") + "\"");
         key.SetValue("NoModify", 1, RegistryValueKind.DWord);
         key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
         key.SetValue("EstimatedSize", (int)Math.Min(size, int.MaxValue), RegistryValueKind.DWord);

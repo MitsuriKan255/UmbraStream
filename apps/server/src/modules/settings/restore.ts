@@ -11,7 +11,7 @@ import type { Config } from '../../config.js';
 import { HttpError } from '../../context.js';
 import { execute } from '../scanning/probe.js';
 
-export const backupName = /^NovaStream-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.tar\.gz$/;
+export const backupName = /^UmbraStream-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z\.tar\.gz$/;
 const imageName = /^[a-f0-9-]{36}\.webp$/;
 const tables = ['Installation', 'User', 'Library', 'LibraryGrant', 'LibraryRoot', 'Media', 'MediaFile', 'Activity', 'Setting', 'ScanJob', 'ScanError', 'AuditLog'] as const;
 const pendingPath = (config: Config) => join(config.DATA_DIR, 'restore-pending.json');
@@ -145,7 +145,7 @@ export async function applyPendingRestore(config: Config) {
       db.exec('PRAGMA busy_timeout=5000; PRAGMA trusted_schema=OFF; PRAGMA foreign_keys=OFF;');
       const snapshot = join(work, 'before-restore.db');
       db.prepare('VACUUM INTO ?').run(snapshot);
-      const name = 'NovaStream-' + new Date().toISOString().replace(/[:.]/g, '-') + '.tar.gz';
+      const name = 'UmbraStream-' + new Date().toISOString().replace(/[:.]/g, '-') + '.tar.gz';
       const emergency = new DatabaseSync(snapshot);
       let previousImages: string[];
       try { emergency.exec("DELETE FROM Session; DELETE FROM Setting WHERE key LIKE 'work:%';"); previousImages = artwork(emergency); }
@@ -172,7 +172,7 @@ export async function applyPendingRestore(config: Config) {
     await writeFile(resultPath(config), JSON.stringify({ ok: true, file, recovery }), { mode: 0o600 });
   } catch {
     await writeFile(resultPath(config), JSON.stringify({ ok: false, recovery }), { mode: 0o600 }).catch(() => undefined);
-    console.error('NovaStream: la restauración no se pudo aplicar.');
+    console.error('UmbraStream: la restauración no se pudo aplicar.');
   } finally {
     await rm(pendingPath(config), { force: true });
     await rm(work, { recursive: true, force: true });

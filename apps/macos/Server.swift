@@ -149,7 +149,7 @@ final class Server {
         }
         let data = output.fileHandleForReading.readDataToEndOfFile()
         guard status == 0, let value = try? JSONDecoder().decode(LocalRuntime.self, from: data) else {
-            throw Problem.message(portable ? "No se pudo leer la configuración local de NovaStream." : "Comprueba .env y ejecuta npm run build.")
+            throw Problem.message(portable ? "No se pudo leer la configuración local de UmbraStream." : "Comprueba .env y ejecuta npm run build.")
         }
         return value
     }
@@ -191,11 +191,11 @@ final class Server {
             let external = await healthy(runtime.url)
             guard !ending, case .starting = state else { return }
             if external {
-                if portable { throw Problem.message("El puerto de NovaStream ya está en uso. Comprueba la otra instancia o cambia PORT en config.env.") }
+                if portable { throw Problem.message("El puerto de UmbraStream ya está en uso. Comprueba la otra instancia o cambia PORT en config.env.") }
                 state = .external
                 return
             }
-            let handle = try logHandle(for: log, heading: "NovaStream")
+            let handle = try logHandle(for: log, heading: "UmbraStream")
             defer { try? handle.close() }
             let child = Process()
             child.executableURL = processLauncher
@@ -296,7 +296,7 @@ final class Server {
     func restart() async throws {
         guard !state.busy else { return }
         if case .external = state {
-            throw Problem.message("NovaStream ya se ejecuta fuera de esta app. Ciérralo desde el lugar donde lo arrancaste y vuelve a pulsar Reiniciar.")
+            throw Problem.message("UmbraStream ya se ejecuta fuera de esta app. Ciérralo desde el lugar donde lo arrancaste y vuelve a pulsar Reiniciar.")
         }
         if await stop() { await start() }
     }
@@ -338,7 +338,7 @@ final class Server {
             if fm.fileExists(atPath: file.path) {
                 let data = try Data(contentsOf: file)
                 guard let existing = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
-                    throw Problem.message("Chromium no pudo leer las preferencias de su perfil de NovaStream.")
+                    throw Problem.message("Chromium no pudo leer las preferencias de su perfil de UmbraStream.")
                 }
                 preferences = existing
             }

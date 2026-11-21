@@ -3,11 +3,11 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleDevelopmentRegion</key><string>es</string>
-  <key>CFBundleDisplayName</key><string>NovaStream Server</string>
+  <key>CFBundleDisplayName</key><string>UmbraStream Server</string>
   <key>CFBundleExecutable</key><string>NovaStream</string>
   <key>CFBundleIdentifier</key><string>local.novastream.menubar</string>
-  <key>CFBundleIconFile</key><string>NovaStream.icns</string>
-  <key>CFBundleName</key><string>NovaStream Server</string>
+  <key>CFBundleIconFile</key><string>UmbraStream.icns</string>
+  <key>CFBundleName</key><string>UmbraStream Server</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>CFBundleVersion</key><string>1</string>
@@ -16,10 +16,10 @@
   <key>NSAppTransportSecurity</key>
   <dict><key>NSAllowsLocalNetworking</key><true/></dict>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSDocumentsFolderUsageDescription</key><string>NovaStream usa Documentos para leer las bibliotecas multimedia que configures y guardar su catálogo local.</string>
-  <key>NSDesktopFolderUsageDescription</key><string>NovaStream lee los archivos multimedia del Escritorio que añadas a una biblioteca.</string>
-  <key>NSDownloadsFolderUsageDescription</key><string>NovaStream lee los archivos multimedia de Descargas que añadas a una biblioteca.</string>
-  <key>NSNetworkVolumesUsageDescription</key><string>NovaStream escanea y reproduce archivos de las bibliotecas que configures en unidades de red.</string>
-  <key>NSRemovableVolumesUsageDescription</key><string>NovaStream escanea y reproduce archivos de las bibliotecas que configures en unidades externas.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>UmbraStream usa Documentos para leer las bibliotecas multimedia que configures y guardar su catálogo local.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>UmbraStream lee los archivos multimedia del Escritorio que añadas a una biblioteca.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>UmbraStream lee los archivos multimedia de Descargas que añadas a una biblioteca.</string>
+  <key>NSNetworkVolumesUsageDescription</key><string>UmbraStream escanea y reproduce archivos de las bibliotecas que configures en unidades de red.</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>UmbraStream escanea y reproduce archivos de las bibliotecas que configures en unidades externas.</string>
 </dict>
 </plist>

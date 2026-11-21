@@ -21,7 +21,7 @@ test('instala, escanea, reproduce, reanuda y administra cuentas', async ({ page,
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Configura NovaStream' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Configura UmbraStream' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('nova:opening-seen'))).toBe('1');
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
   await page.getByLabel('Nombre', { exact: true }).fill('Verificación');
@@ -236,7 +236,7 @@ test('instala, escanea, reproduce, reanuda y administra cuentas', async ({ page,
   await page.getByRole('link', { name: 'Administración', exact: true }).click();
   const administration = page.getByRole('navigation', { name: 'Administración', exact: true });
   await expect(page.getByRole('heading', { name: 'Panel del servidor', exact: true })).toBeVisible();
-  await expect(page.getByText('Versión 0.5.4', { exact: true })).toBeVisible();
+  await expect(page.getByText('Versión 0.6.0', { exact: true })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Procesamiento de vídeo' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Contenido indexado' }).getByText(real ? '12' : '2', { exact: true })).toBeVisible();
   if (real) {
@@ -362,7 +362,7 @@ test('instala, escanea, reproduce, reanuda y administra cuentas', async ({ page,
   await page.getByRole('button', { name: 'Guardar nombre', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Nova Test', exact: true })).toBeVisible();
   await personal.getByRole('link', { name: 'Apariencia', exact: true }).click();
-  const themes = page.getByRole('group', { name: 'Tema de NovaStream' });
+  const themes = page.getByRole('group', { name: 'Tema de UmbraStream' });
   await expect(themes.getByRole('radio', { name: 'Negro OLED' })).toBeChecked();
   await expect(themes.getByRole('radio')).toHaveCount(7);
   await themes.getByText('Azul oscuro', { exact: true }).click();

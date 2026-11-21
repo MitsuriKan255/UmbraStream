@@ -44,7 +44,7 @@ export class ScanQueue {
     this.refreshWatches();
     this.timer = setInterval(() => {
       this.refreshWatches();
-      void this.schedule().catch(() => console.error('NovaStream: no se pudo programar el escaneo incremental.'));
+      void this.schedule().catch(() => console.error('UmbraStream: no se pudo programar el escaneo incremental.'));
     }, 60000);
     this.timer.unref();
     this.kick();
@@ -114,7 +114,7 @@ export class ScanQueue {
     if (this.controller.signal.aborted) return;
     if (this.running) { this.wake = true; return; }
     this.wake = false;
-    this.running = this.loop().catch(() => console.error('NovaStream: la cola de escaneo se ha interrumpido.'))
+    this.running = this.loop().catch(() => console.error('UmbraStream: la cola de escaneo se ha interrumpido.'))
       .finally(() => {
         this.running = undefined;
         if (this.wake) this.kick();

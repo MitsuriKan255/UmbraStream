@@ -193,7 +193,7 @@ function Preferences({ tab, options, onSave }: { tab: string; options: UserPrefe
   switch (tab) {
     case 'apariencia':
       content = <>
-        <fieldset className="theme-picker"><legend>Tema de NovaStream</legend>
+        <fieldset className="theme-picker"><legend>Tema de UmbraStream</legend>
           {([
             ['oled', 'Negro OLED'], ['blue', 'Azul oscuro'], ['graphite', 'Grafito'], ['forest', 'Bosque'],
             ['plum', 'Ciruela'], ['copper', 'Cobre'], ['petrol', 'Petróleo']

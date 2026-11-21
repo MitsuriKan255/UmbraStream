@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Descarga, verifica y prepara libmpv para el reproductor nativo de NovaStream Player.
+// Descarga, verifica y prepara libmpv para el reproductor nativo de UmbraStream Player.
 //
 //   node scripts/libmpv.mjs [carpeta]   Prepara <carpeta>/mac (arm64) y <carpeta>/windows (x64). Por defecto .cache/libmpv.
 //
-// Solo se aceptan compilaciones LGPL: NovaStream tiene licencia propia y no puede incluir componentes GPL.
+// Solo se aceptan compilaciones LGPL: UmbraStream tiene licencia propia y no puede incluir componentes GPL.
 import { createHash } from 'node:crypto';
 import { createReadStream, createWriteStream } from 'node:fs';
 import { access, copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
