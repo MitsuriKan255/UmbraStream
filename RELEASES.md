@@ -2,6 +2,10 @@
 
 English notes for each version. They are published as the description of each release in UmbraStream-Downloads (NovaStream-Downloads before 0.6.0, when UmbraStream was called NovaStream).
 
+## 0.6.1
+
+- **UmbraStream Server (Mac):** the menu bar icon is now the UmbraStream eclipse instead of the NovaStream logo.
+
 ## 0.6.0
 
 - **NovaStream is now UmbraStream.** The apps (UmbraStream Server and UmbraStream Player), the icon, the intro and the installers have the new name. Downloads now live in UmbraStream-Downloads.

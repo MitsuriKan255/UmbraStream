@@ -1,5 +1,9 @@
 # Cambios de UmbraStream (antes NovaStream)
 
+## 0.6.1
+
+- **UmbraStream Server (Mac):** el icono de la barra de menús es ahora el eclipse de UmbraStream en lugar del logo de NovaStream.
+
 ## 0.6.0
 
 - **NovaStream pasa a llamarse UmbraStream.** Cambian el nombre de las apps (UmbraStream Server y UmbraStream Player), el icono, la intro y los instaladores. Las descargas están ahora en UmbraStream-Downloads.
