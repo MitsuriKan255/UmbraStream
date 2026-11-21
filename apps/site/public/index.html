@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UmbraStream · Tu servidor multimedia personal</title>
+<title>UmbraStream · Personal media server</title>
 <meta name="description" content="UmbraStream es un servidor multimedia autoalojado para películas, series, música y fotos, con un reproductor nativo para Mac y Windows.">
 <meta property="og:title" content="UmbraStream">
 <meta property="og:description" content="Tus películas, series, música y fotos, en tu propio servidor.">
@@ -38,8 +38,10 @@ p { margin: 0; }
 .logo strong { font-weight: 700; } .logo span { color: #d9d3e6; }
 .nav nav { display: flex; gap: 24px; margin-left: auto; font-size: 14.5px; color: var(--muted); }
 .nav nav a:hover { color: var(--text); }
+.lang { all: unset; cursor: pointer; padding: 7px 11px; border-radius: 10px; border: 1px solid var(--line-2); color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+.lang:hover { color: var(--text); }
 .nav .cta { padding: 8px 16px; border-radius: 999px; background: var(--text); color: #120d1c; font-weight: 700; font-size: 14px; }
-@media (max-width: 720px) { .nav nav { display: none; } .nav .cta { margin-left: auto; } }
+@media (max-width: 720px) { .nav nav { display: none; } .lang { margin-left: auto; } }
 
 /* Portada */
 .hero { position: relative; padding: clamp(56px, 9vw, 110px) 0 40px; text-align: center; isolation: isolate; }
@@ -159,8 +161,8 @@ footer .links { display: flex; gap: 22px; margin-left: auto; } footer a:hover { 
 <header class="nav">
   <div class="wrap">
     <a class="logo" href="#"><img src="/umbra.svg" alt=""><strong>Umbra<span>Stream</span></strong></a>
-    <nav><a href="#funciones">Funciones</a><a href="#apps">Las apps</a><a href="#descargar">Descargar</a><a href="#preguntas">Preguntas</a></nav>
-    <a class="cta" href="#descargar">Descargar</a>
+    <nav><a href="#funciones" data-t="t0">Features</a><a href="#apps" data-t="t1">The apps</a><a href="#descargar" data-t="t2">Download</a><a href="#preguntas" data-t="t3">FAQ</a></nav>
+    <button class="lang" id="lang" type="button" aria-label="Español">ES</button><a class="cta" href="#descargar" data-t="t4">Download</a>
   </div>
 </header>
 
@@ -168,20 +170,20 @@ footer .links { display: flex; gap: 22px; margin-left: auto; } footer a:hover { 
   <div class="hero">
     <div class="wrap">
       <img class="eclipse" src="/umbra.svg" alt="">
-      <span class="eyebrow"><b></b>Gratis · Autoalojado · Sin suscripciones</span>
-      <h1>Tu cine, en tu casa.<br><em>Tu servidor, tus reglas.</em></h1>
-      <p class="lead">UmbraStream organiza tus películas, series, música y fotos y las reproduce en cualquier pantalla de tu casa, con un reproductor nativo que usa la gráfica de tu equipo.</p>
+      <span class="eyebrow"><b></b data-t="t5">Free · Self-hosted · No subscriptions</span>
+      <h1 data-t="t6">Your media library,<br><em>on your own server.</em></h1>
+      <p class="lead" data-t="t7">UmbraStream organizes your movies, shows, music and photos and streams them to every screen at home, with a native player that uses your hardware for decoding.</p>
       <div class="actions">
         <a class="button primary" id="hero-download" href="#descargar"><svg><use href="#down"/></svg><span>Descargar UmbraStream</span></a>
-        <a class="button ghost" href="#descargar">Otros sistemas</a>
+        <a class="button ghost" href="#descargar" data-t="t8">Other systems</a>
       </div>
       <p class="meta" id="hero-meta">&nbsp;</p>
 
       <div class="preview" aria-hidden="true">
-        <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="logo"><img src="/umbra.svg" alt="">UmbraStream</span><span class="tabs"><b>Inicio</b><span>Películas</span><span>Series</span><span>Música</span></span></div>
-        <div class="banner"><div><small>Continuar viendo</small><strong>La noche más larga</strong><span>▶ Reanudar · T1 E4</span></div></div>
+        <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="logo"><img src="/umbra.svg" alt="">UmbraStream</span><span class="tabs"><b>Home</b><span>Movies</span><span>Shows</span><span>Music</span></span></div>
+        <div class="banner"><div><small>Continue watching</small><strong>The Longest Night</strong><span>▶ Resume · S1 E4</span></div></div>
         <div class="row">
-          <h4>Continuar viendo</h4>
+          <h4>Continue watching</h4>
           <div class="cards">
             <i class="p" style="--g:linear-gradient(160deg,#3a2a62,#120d1e);--w:62%"></i>
             <i class="p" style="--g:linear-gradient(160deg,#5b3f8f,#1b1230);--w:24%"></i>
@@ -197,42 +199,42 @@ footer .links { display: flex; gap: 22px; margin-left: auto; } footer a:hover { 
 
   <section id="funciones">
     <div class="wrap">
-      <div class="head reveal"><span class="kicker">Funciones</span><h2>Todo lo que esperas de un servidor multimedia.</h2><p>Sin cuentas en la nube ni anuncios. Tus archivos se quedan en tu equipo y tú decides quién entra.</p></div>
+      <div class="head reveal"><span class="kicker" data-t="t9">Features</span><h2 data-t="t10">A complete media server.</h2><p data-t="t11">No cloud accounts and no ads. Your files stay on your own hardware and you decide who has access.</p></div>
       <div class="grid">
-        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span><h3>Bibliotecas ordenadas</h3><p>Películas, series, música y fotos con carátulas, sinopsis y temporadas, a partir de tus carpetas.</p></article>
-        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 1 3 6.2"/><path d="M4 18v-6h6"/><path d="M12 8v4l3 2"/></svg></span><h3>Continuar viendo</h3><p>Cada cuenta guarda su progreso. Empieza en el Mac y sigue en el ordenador del salón.</p></article>
-        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9zM9 1v3m6-3v3M9 20v3m6-3v3M1 9h3m-3 6h3m16-6h3m-3 6h3"/></svg></span><h3>Aceleración por GPU</h3><p>El Player reproduce el archivo original con mpv: VideoToolbox en Mac y d3d11va en Windows.</p></article>
-        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15h4m3 0h3M7 11h2m3 0h5"/></svg></span><h3>Audio y subtítulos</h3><p>Todas las pistas del archivo, también subtítulos ASS y PGS, y recuerda tu elección por serie.</p></article>
-        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 15c1.4.7 2.2 2.4 2.5 5"/></svg></span><h3>Cuentas y perfiles</h3><p>Una cuenta para cada persona de casa, con su lista, sus favoritos y su historial.</p></article>
-        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4"/><path d="M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></svg></span><h3>Se actualiza solo</h3><p>Las dos apps te avisan de cada versión nueva y se actualizan con un clic, sin perder nada.</p></article>
+        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span><h3 data-t="t12">Organized libraries</h3><p data-t="t13">Movies, shows, music and photos with artwork, synopses and seasons, built from your own folders.</p></article>
+        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 1 3 6.2"/><path d="M4 18v-6h6"/><path d="M12 8v4l3 2"/></svg></span><h3 data-t="t14">Continue watching</h3><p data-t="t15">Each account keeps its own progress. Start on one computer and continue on another.</p></article>
+        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9zM9 1v3m6-3v3M9 20v3m6-3v3M1 9h3m-3 6h3m16-6h3m-3 6h3"/></svg></span><h3 data-t="t16">Hardware decoding</h3><p data-t="t17">The Player plays the original file with mpv: VideoToolbox on Mac and d3d11va on Windows.</p></article>
+        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15h4m3 0h3M7 11h2m3 0h5"/></svg></span><h3 data-t="t18">Audio and subtitles</h3><p data-t="t19">Every track in the file, including ASS and PGS subtitles, remembered per series.</p></article>
+        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.8-3.4 3.2-5 6-5s5.2 1.6 6 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 15c1.4.7 2.2 2.4 2.5 5"/></svg></span><h3 data-t="t20">Accounts and profiles</h3><p data-t="t21">One account per person, each with its own list, favorites and history.</p></article>
+        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4"/><path d="M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3"/></svg></span><h3 data-t="t22">Automatic updates</h3><p data-t="t23">Both apps notify you of new versions and update in one click, keeping all your data.</p></article>
       </div>
     </div>
   </section>
 
   <section id="apps">
     <div class="wrap">
-      <div class="head reveal"><span class="kicker">Las apps</span><h2>Un servidor en casa.<br>Un reproductor en cada pantalla.</h2></div>
+      <div class="head reveal"><span class="kicker" data-t="t24">The apps</span><h2 data-t="t25">One server at home.<br>A player on every screen.</h2></div>
       <div class="apps">
-        <article class="app reveal"><span class="tag">Para el equipo que guarda tus archivos</span><h3>UmbraStream Server</h3><p>Vive en la barra de menús o junto al reloj, escanea tus carpetas y sirve tu biblioteca a toda la casa.</p>
-          <ul><li>Biblioteca y metadatos automáticos</li><li>Copias de seguridad y restauración</li><li>Importa tus datos desde Jellyfin</li></ul></article>
-        <article class="app reveal"><span class="tag">Para ver desde cualquier ordenador</span><h3>UmbraStream Player</h3><p>Se conecta a tu servidor y reproduce con mpv dentro de la propia ventana, con controles propios.</p>
-          <ul><li>Reproductor nativo con aceleración por GPU</li><li>Varios servidores guardados</li><li>Siguiente episodio y pantalla completa</li></ul></article>
+        <article class="app reveal"><span class="tag" data-t="t26">For the computer that stores your files</span><h3>UmbraStream Server</h3><p data-t="t27">Runs from the menu bar or the system tray, scans your folders and serves your library to your home network.</p>
+          <ul><li data-t="t28">Automatic library and metadata</li><li data-t="t29">Backups and restore</li><li data-t="t30">Import your data from Jellyfin</li></ul></article>
+        <article class="app reveal"><span class="tag" data-t="t31">For watching on any computer</span><h3>UmbraStream Player</h3><p data-t="t32">Connects to your server and plays with mpv inside its own window, with native controls.</p>
+          <ul><li data-t="t33">Native player with hardware decoding</li><li data-t="t34">Multiple saved servers</li><li data-t="t35">Next episode and full screen</li></ul></article>
       </div>
     </div>
   </section>
 
   <section id="descargar">
     <div class="wrap">
-      <div class="head reveal"><span class="kicker">Descargar</span><h2>Instálalo en un minuto.</h2><p>Un solo instalador por sistema con las dos apps. Elige qué quieres instalar durante la instalación.</p></div>
+      <div class="head reveal"><span class="kicker" data-t="t36">Download</span><h2 data-t="t37">Download UmbraStream.</h2><p data-t="t38">One installer per system with both apps. You choose what to install during setup.</p></div>
       <div class="download reveal">
         <div class="picker" role="tablist" aria-label="Sistema operativo">
           <button role="tab" id="tab-mac" aria-controls="panel" data-os="mac"><svg><use href="#apple"/></svg>macOS</button>
           <button role="tab" id="tab-windows" aria-controls="panel" data-os="windows"><svg><use href="#windows"/></svg>Windows</button>
-          <button role="tab" id="tab-other" aria-controls="panel" data-os="other"><svg><use href="#linux"/></svg>Otros</button>
+          <button role="tab" id="tab-other" aria-controls="panel" data-os="other"><svg><use href="#linux"/></svg><span data-t="tother">Other</span></button>
         </div>
         <div class="panel" id="panel" role="tabpanel">
           <div>
-            <span class="detected" id="detected" hidden>Detectado en tu equipo</span>
+            <span class="detected" id="detected" hidden data-t="t39">Detected on this device</span>
             <h3 id="os-title">UmbraStream para macOS</h3>
             <p id="os-text"></p>
             <div class="actions" id="os-actions"></div>
@@ -246,13 +248,13 @@ footer .links { display: flex; gap: 22px; margin-left: auto; } footer a:hover { 
 
   <section id="preguntas">
     <div class="wrap">
-      <div class="head reveal"><span class="kicker">Preguntas</span><h2>Lo que suele preguntarse.</h2></div>
+      <div class="head reveal"><span class="kicker" data-t="t40">FAQ</span><h2 data-t="t41">Frequently asked questions.</h2></div>
       <div class="faq">
-        <details class="reveal"><summary>¿Cuánto cuesta?</summary><p>Nada. UmbraStream es gratis, sin suscripciones ni anuncios, y funciona sin conexión a servicios externos.</p></details>
-        <details class="reveal"><summary>¿Antes se llamaba NovaStream?</summary><p>Sí. Desde la versión 0.6.0 se llama UmbraStream. Si ya lo tenías instalado, se actualiza solo y conserva tus cuentas, bibliotecas y progreso.</p></details>
-        <details class="reveal"><summary>¿Necesito un ordenador encendido siempre?</summary><p>El equipo con UmbraStream Server tiene que estar encendido mientras veas algo. Puede ser tu Mac, un PC o un mini PC en el salón.</p></details>
-        <details class="reveal"><summary>¿Puedo verlo desde el móvil o la tele?</summary><p>Sí, desde el navegador de cualquier dispositivo de tu red. En Mac y Windows, UmbraStream Player añade el reproductor nativo con aceleración por GPU.</p></details>
-        <details class="reveal"><summary>¿Por qué Windows o macOS muestran un aviso al abrirlo?</summary><p>Las apps todavía no llevan firma de un desarrollador registrado. En Windows pulsa «Más información» y «Ejecutar de todas formas»; en Mac, el instalador lo explica paso a paso.</p></details>
+        <details class="reveal"><summary data-t="t42">How much does it cost?</summary><p data-t="t43">Nothing. UmbraStream is free, with no subscriptions or ads, and works without external services.</p></details>
+        <details class="reveal"><summary data-t="t44">Was it called NovaStream before?</summary><p data-t="t45">Yes. Since version 0.6.0 it is called UmbraStream. Existing installations update automatically and keep their accounts, libraries and progress.</p></details>
+        <details class="reveal"><summary data-t="t46">Does a computer need to stay on?</summary><p data-t="t47">The computer running UmbraStream Server must be on while you watch. It can be a Mac, a PC or a small home server.</p></details>
+        <details class="reveal"><summary data-t="t48">Can I watch on my phone or TV?</summary><p data-t="t49">Yes, from the browser of any device on your network. On Mac and Windows, UmbraStream Player adds the native player with hardware decoding.</p></details>
+        <details class="reveal"><summary data-t="t50">Why does Windows or macOS show a warning?</summary><p data-t="t51">The apps are not yet signed by a registered developer. On Windows, choose “More info” and “Run anyway”; on Mac, the installer explains each step.</p></details>
       </div>
     </div>
   </section>
@@ -261,32 +263,44 @@ footer .links { display: flex; gap: 22px; margin-left: auto; } footer a:hover { 
 <footer>
   <div class="wrap">
     <a class="logo" href="#"><img src="/umbra.svg" alt=""><strong>Umbra<span>Stream</span></strong></a>
-    <span>Servidor multimedia personal.</span>
-    <div class="links"><a href="https://github.com/MitsuriKan255/UmbraStream-Downloads/releases" rel="noopener">Todas las versiones</a><a href="#descargar">Descargar</a></div>
+    <span data-t="t52">Personal media server.</span>
+    <div class="links"><a href="https://github.com/MitsuriKan255/UmbraStream-Downloads/releases" rel="noopener" data-t="t53">All releases</a><a href="#descargar" data-t="tdl">Download</a></div>
   </div>
 </footer>
 
 <script>
-const systems = {
-  mac: {
-    title: 'UmbraStream para macOS', label: 'Descargar para macOS', href: '/download/mac', key: 'mac',
-    text: 'Un instalador .pkg que añade UmbraStream Server y UmbraStream Player a Aplicaciones.',
-    note: 'Solo para Mac con Apple Silicon (M1 o posterior). Los Mac con Intel pueden usar la web desde el navegador.',
-    specs: [['Sistema', 'macOS 13.5 o posterior'], ['Procesador', 'Apple Silicon (M1, M2, M3, M4…)'], ['Formato', 'Instalador .pkg'], ['Incluye', 'Server + Player']]
-  },
-  windows: {
-    title: 'UmbraStream para Windows', label: 'Descargar para Windows', href: '/download/windows', key: 'windows',
-    text: 'Un instalador que se instala en tu usuario, sin permisos de administrador, con UmbraStream Server y UmbraStream Player.',
-    note: 'Windows puede mostrar el aviso de SmartScreen la primera vez: pulsa «Más información» y «Ejecutar de todas formas».',
-    specs: [['Sistema', 'Windows 11'], ['Procesador', 'x64 (Intel o AMD)'], ['Formato', 'Instalador .exe'], ['Incluye', 'Server + Player']]
-  },
-  other: {
-    title: 'Linux, móvil y tele', label: 'Ver todas las versiones', href: 'https://github.com/MitsuriKan255/UmbraStream-Downloads/releases', key: null,
-    text: 'Instala UmbraStream Server en un Mac o un PC con Windows y abre la dirección que te muestra desde el navegador de cualquier dispositivo de tu red.',
-    note: 'En Linux y NAS se puede ejecutar con Docker desde el código fuente.',
-    specs: [['Móvil y tablet', 'Navegador'], ['Smart TV', 'Navegador de la tele'], ['Linux', 'Navegador o Docker'], ['Requisito', 'Un servidor en tu red']]
-  }
+const ES = {"tother": "Otros", "t0": "Funciones", "t1": "Las apps", "t2": "Descargar", "t3": "Preguntas", "t4": "Descargar", "t5": "Gratis · Autoalojado · Sin suscripciones", "t6": "Tu biblioteca multimedia,<br><em>en tu propio servidor.</em>", "t7": "UmbraStream organiza tus películas, series, música y fotos y las reproduce en cualquier pantalla de tu casa, con un reproductor nativo que decodifica con la gráfica de tu equipo.", "t8": "Otros sistemas", "t9": "Funciones", "t10": "Un servidor multimedia completo.", "t11": "Sin cuentas en la nube ni anuncios. Tus archivos se quedan en tu equipo y tú decides quién tiene acceso.", "t12": "Bibliotecas ordenadas", "t13": "Películas, series, música y fotos con carátulas, sinopsis y temporadas, a partir de tus carpetas.", "t14": "Continuar viendo", "t15": "Cada cuenta guarda su progreso. Empieza en el Mac y sigue en el ordenador del salón.", "t16": "Aceleración por GPU", "t17": "El Player reproduce el archivo original con mpv: VideoToolbox en Mac y d3d11va en Windows.", "t18": "Audio y subtítulos", "t19": "Todas las pistas del archivo, también subtítulos ASS y PGS, y recuerda tu elección por serie.", "t20": "Cuentas y perfiles", "t21": "Una cuenta para cada persona de casa, con su lista, sus favoritos y su historial.", "t22": "Se actualiza solo", "t23": "Las dos apps te avisan de cada versión nueva y se actualizan con un clic, sin perder nada.", "t24": "Las apps", "t25": "Un servidor en casa.<br>Un reproductor en cada pantalla.", "t26": "Para el equipo que guarda tus archivos", "t27": "Funciona desde la barra de menús o junto al reloj, escanea tus carpetas y sirve tu biblioteca a tu red local.", "t28": "Biblioteca y metadatos automáticos", "t29": "Copias de seguridad y restauración", "t30": "Importa tus datos desde Jellyfin", "t31": "Para ver desde cualquier ordenador", "t32": "Se conecta a tu servidor y reproduce con mpv dentro de la propia ventana, con controles propios.", "t33": "Reproductor nativo con aceleración por GPU", "t34": "Varios servidores guardados", "t35": "Siguiente episodio y pantalla completa", "t36": "Descargar", "t37": "Descarga UmbraStream.", "t38": "Un instalador por sistema con las dos apps. Durante la instalación eliges cuáles instalar.", "t39": "Detectado en tu equipo", "t40": "Preguntas frecuentes", "t41": "Preguntas frecuentes.", "t42": "¿Cuánto cuesta?", "t43": "Nada. UmbraStream es gratis, sin suscripciones ni anuncios, y funciona sin conexión a servicios externos.", "t44": "¿Antes se llamaba NovaStream?", "t45": "Sí. Desde la versión 0.6.0 se llama UmbraStream. Si ya lo tenías instalado, se actualiza solo y conserva tus cuentas, bibliotecas y progreso.", "t46": "¿Necesito un ordenador encendido siempre?", "t47": "El equipo con UmbraStream Server tiene que estar encendido mientras veas algo. Puede ser tu Mac, un PC o un mini PC en el salón.", "t48": "¿Puedo verlo desde el móvil o la tele?", "t49": "Sí, desde el navegador de cualquier dispositivo de tu red. En Mac y Windows, UmbraStream Player añade el reproductor nativo con aceleración por GPU.", "t50": "¿Por qué Windows o macOS muestran un aviso al abrirlo?", "t51": "Las apps todavía no llevan firma de un desarrollador registrado. En Windows pulsa «Más información» y «Ejecutar de todas formas»; en Mac, el instalador lo explica paso a paso.", "t52": "Servidor multimedia personal.", "t53": "Todas las versiones", "tdl": "Descargar"};
+const L = {
+  en: { label: { mac: 'Download for macOS', windows: 'Download for Windows', other: 'View all releases' }, version: 'Version', available: 'Available for macOS and Windows', button: 'ES', aria: 'Español' },
+  es: { label: { mac: 'Descargar para macOS', windows: 'Descargar para Windows', other: 'Ver todas las versiones' }, version: 'Versión', available: 'Disponible para macOS y Windows', button: 'EN', aria: 'English' }
 };
+const systems = {
+  mac: { href: '/download/mac', key: 'mac',
+    en: { title: 'UmbraStream for macOS', text: 'A .pkg installer that adds UmbraStream Server and UmbraStream Player to Applications.',
+      note: 'Requires a Mac with Apple Silicon (M1 or later). Intel Macs can use the web app from a browser.',
+      specs: [['System', 'macOS 13.5 or later'], ['Processor', 'Apple Silicon (M1, M2, M3, M4…)'], ['Format', '.pkg installer'], ['Includes', 'Server + Player']] },
+    es: { title: 'UmbraStream para macOS', text: 'Un instalador .pkg que añade UmbraStream Server y UmbraStream Player a Aplicaciones.',
+      note: 'Requiere un Mac con Apple Silicon (M1 o posterior). Los Mac con Intel pueden usar la web desde el navegador.',
+      specs: [['Sistema', 'macOS 13.5 o posterior'], ['Procesador', 'Apple Silicon (M1, M2, M3, M4…)'], ['Formato', 'Instalador .pkg'], ['Incluye', 'Server + Player']] } },
+  windows: { href: '/download/windows', key: 'windows',
+    en: { title: 'UmbraStream for Windows', text: 'A per-user installer, no administrator rights required, with UmbraStream Server and UmbraStream Player.',
+      note: 'Windows may show a SmartScreen warning the first time: choose “More info” and then “Run anyway”.',
+      specs: [['System', 'Windows 11'], ['Processor', 'x64 (Intel or AMD)'], ['Format', '.exe installer'], ['Includes', 'Server + Player']] },
+    es: { title: 'UmbraStream para Windows', text: 'Un instalador para tu usuario, sin permisos de administrador, con UmbraStream Server y UmbraStream Player.',
+      note: 'Windows puede mostrar el aviso de SmartScreen la primera vez: pulsa «Más información» y «Ejecutar de todas formas».',
+      specs: [['Sistema', 'Windows 11'], ['Procesador', 'x64 (Intel o AMD)'], ['Formato', 'Instalador .exe'], ['Incluye', 'Server + Player']] } },
+  other: { href: 'https://github.com/MitsuriKan255/UmbraStream-Downloads/releases', key: null,
+    en: { title: 'Linux, mobile and TV', text: 'Install UmbraStream Server on a Mac or Windows PC and open the address it shows from the browser of any device on your network.',
+      note: 'On Linux and NAS devices it can run with Docker from source.',
+      specs: [['Phone and tablet', 'Browser'], ['Smart TV', 'TV browser'], ['Linux', 'Browser or Docker'], ['Requirement', 'A server on your network']] },
+    es: { title: 'Linux, móvil y tele', text: 'Instala UmbraStream Server en un Mac o un PC con Windows y abre la dirección que te indica desde el navegador de cualquier dispositivo de tu red.',
+      note: 'En Linux y NAS se puede ejecutar con Docker desde el código fuente.',
+      specs: [['Móvil y tablet', 'Navegador'], ['Smart TV', 'Navegador de la tele'], ['Linux', 'Navegador o Docker'], ['Requisito', 'Un servidor en tu red']] } }
+};
+const EN = {};
+for (const element of document.querySelectorAll('[data-t]')) EN[element.dataset.t] = element.innerHTML;
+let lang = 'en';
+try { if (localStorage.getItem('umbra-lang') === 'es') lang = 'es'; } catch {}
 let latest = null;
 const ua = navigator.userAgent;
 const platform = (navigator.userAgentData?.platform || navigator.platform || '').toLowerCase();
@@ -296,10 +310,10 @@ const detected = mobile ? 'other' : /mac/.test(platform) || /Mac OS X/.test(ua) 
 function size(bytes) { return bytes ? Math.round(bytes / 1048576) + ' MB' : ''; }
 function details(os) {
   const info = latest && systems[os].key ? latest[systems[os].key] : null;
-  return [latest?.version && 'Versión ' + latest.version, size(info?.size)].filter(Boolean).join(' · ');
+  return [latest?.version && L[lang].version + ' ' + latest.version, size(info?.size)].filter(Boolean).join(' · ');
 }
 function show(os) {
-  const system = systems[os];
+  const system = { ...systems[os], ...systems[os][lang], label: L[lang].label[os] };
   for (const tab of document.querySelectorAll('.picker button')) tab.setAttribute('aria-selected', String(tab.dataset.os === os));
   document.getElementById('detected').hidden = os !== detected;
   document.getElementById('os-title').textContent = system.title;
@@ -322,12 +336,26 @@ function show(os) {
   }
 }
 function hero() {
-  const system = systems[detected];
   const button = document.getElementById('hero-download');
-  if (detected !== 'other') { button.href = system.href; button.querySelector('span').textContent = system.label; }
+  if (detected !== 'other') { button.href = systems[detected].href; button.querySelector('span').textContent = L[lang].label[detected]; }
+  else button.querySelector('span').textContent = lang === 'es' ? 'Descargar UmbraStream' : 'Download UmbraStream';
   document.getElementById('hero-meta').textContent = detected === 'mac' ? 'macOS 13.5+ · Apple Silicon' + (details('mac') ? ' · ' + details('mac') : '')
-    : detected === 'windows' ? 'Windows 11 · x64' + (details('windows') ? ' · ' + details('windows') : '') : 'Disponible para macOS y Windows';
+    : detected === 'windows' ? 'Windows 11 · x64' + (details('windows') ? ' · ' + details('windows') : '') : L[lang].available;
 }
+function applyLanguage() {
+  document.documentElement.lang = lang;
+  for (const element of document.querySelectorAll('[data-t]')) element.innerHTML = (lang === 'es' ? ES : EN)[element.dataset.t];
+  const toggle = document.getElementById('lang');
+  toggle.textContent = L[lang].button; toggle.setAttribute('aria-label', L[lang].aria);
+  document.title = lang === 'es' ? 'UmbraStream · Servidor multimedia personal' : 'UmbraStream · Personal media server';
+  hero();
+  show(document.querySelector('.picker [aria-selected="true"]')?.dataset.os ?? detected);
+}
+document.getElementById('lang').addEventListener('click', () => {
+  lang = lang === 'es' ? 'en' : 'es';
+  try { localStorage.setItem('umbra-lang', lang); } catch {}
+  applyLanguage();
+});
 document.querySelector('.picker').addEventListener('click', event => { const tab = event.target.closest('button'); if (tab) show(tab.dataset.os); });
 document.querySelector('.picker').addEventListener('keydown', event => {
   if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
@@ -336,7 +364,7 @@ document.querySelector('.picker').addEventListener('keydown', event => {
   const next = tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
   next.focus(); show(next.dataset.os);
 });
-show(detected); hero();
+show(detected); applyLanguage();
 fetch('/api/latest').then(response => response.ok ? response.json() : null).then(data => {
   if (!data?.version) return;
   latest = data; hero();
