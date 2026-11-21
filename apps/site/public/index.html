@@ -77,7 +77,7 @@ p { margin: 0; }
 .banner small { color: var(--accent-2); font-weight: 700; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
 .banner strong { display: block; margin-top: 6px; font: 700 clamp(22px, 3.6vw, 40px)/1 var(--display); letter-spacing: -.04em; }
 .banner span { display: inline-flex; margin-top: 14px; padding: 8px 14px; border-radius: 10px; background: #fff; color: #120d1c; font-weight: 700; font-size: 13px; }
-.row { padding: 20px; } .row h4 { margin: 0 0 12px; font: 600 14px var(--display); color: #d9d3e6; }
+.row { padding: 20px; } .row .row-title { margin: 0 0 12px; font: 600 14px var(--display); color: #d9d3e6; }
 .cards { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
 .cards i { aspect-ratio: 2 / 3; border-radius: 10px; border: 1px solid #ffffff0f; background: var(--g); position: relative; overflow: hidden; }
 .cards i::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #ffffff1a; }
@@ -183,7 +183,7 @@ footer .links { display: flex; gap: 22px; margin-left: auto; } footer a:hover { 
         <div class="bar"><span class="dots"><i></i><i></i><i></i></span><span class="logo"><img src="/umbra.svg" alt="">UmbraStream</span><span class="tabs"><b>Home</b><span>Movies</span><span>Shows</span><span>Music</span></span></div>
         <div class="banner"><div><small>Continue watching</small><strong>The Longest Night</strong><span>▶ Resume · S1 E4</span></div></div>
         <div class="row">
-          <h4>Continue watching</h4>
+          <p class="row-title">Continue watching</p>
           <div class="cards">
             <i class="p" style="--g:linear-gradient(160deg,#3a2a62,#120d1e);--w:62%"></i>
             <i class="p" style="--g:linear-gradient(160deg,#5b3f8f,#1b1230);--w:24%"></i>
