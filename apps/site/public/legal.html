@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UmbraStream · Privacy and terms</title>
+<meta name="description" content="Privacy policy, terms of use and contact for the UmbraStream website.">
+<meta name="theme-color" content="#08060d">
+<link rel="icon" href="/umbra.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: 'Space Grotesk'; src: url('/fonts/space-grotesk.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: Manrope; src: url('/fonts/manrope.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+:root { --bg: #08060d; --line: #261f36; --line-2: #3a3050; --text: #f4f1fa; --muted: #a39cb3; --accent: #c4a4fb; --accent-2: #d7c1fc; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.7 Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent-2); text-underline-offset: 3px; }
+.wrap { width: min(760px, 100% - 32px); margin-inline: auto; }
+header { border-bottom: 1px solid #ffffff0d; }
+header .wrap { display: flex; align-items: center; gap: 16px; height: 66px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font: 700 20px 'Space Grotesk', sans-serif; letter-spacing: -.05em; }
+.logo img { width: 32px; height: 32px; } .logo span { color: #d9d3e6; }
+.lang { all: unset; cursor: pointer; margin-left: auto; padding: 7px 11px; border-radius: 10px; border: 1px solid var(--line-2); color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+.lang:hover { color: var(--text); } .lang:focus-visible { outline: 2px solid var(--accent-2); }
+main { padding: 56px 0 80px; }
+h1, h2 { font-family: 'Space Grotesk', sans-serif; letter-spacing: -.035em; line-height: 1.1; }
+h1 { margin: 0; font-size: clamp(34px, 6vw, 52px); }
+h2 { margin: 48px 0 12px; font-size: 26px; padding-top: 8px; }
+p, li { color: #d4cfe0; } ul { padding-left: 20px; } li { margin: 6px 0; }
+.updated { margin-top: 10px; color: var(--muted); font-size: 14px; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+nav.toc a { padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line-2); color: var(--text); text-decoration: none; font-size: 14px; font-weight: 600; }
+footer { border-top: 1px solid #ffffff0d; padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
+[data-lang="es"] { display: none; }
+html[lang="es"] [data-lang="en"] { display: none; }
+html[lang="es"] [data-lang="es"] { display: revert; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="logo" href="/"><img src="/umbra.svg" alt=""><strong>Umbra<span>Stream</span></strong></a>
+    <button class="lang" id="lang" type="button" aria-label="Español">ES</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div data-lang="en">
+    <h1>Privacy and terms</h1>
+    <p class="updated">Last updated: 27 November 2026</p>
+    <nav class="toc"><a href="#privacy">Privacy</a><a href="#terms">Terms of use</a><a href="#contact">Contact</a></nav>
+
+    <h2 id="privacy">Privacy</h2>
+    <p>This website presents UmbraStream and links to its downloads. It is a personal, non-commercial project and is designed to collect as little data as possible.</p>
+    <ul>
+      <li><strong>No cookies, accounts or forms.</strong> The site does not set cookies, does not use advertising or tracking scripts and does not ask you for any personal data.</li>
+      <li><strong>Language preference.</strong> If you switch the language, your choice is stored only in your browser (local storage). It is never sent to us and you can delete it by clearing your browser data.</li>
+      <li><strong>Hosting.</strong> The site runs on Cloudflare. To deliver the pages and protect them against abuse, Cloudflare processes technical data such as your IP address, browser type and the pages you request. See the <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">Cloudflare privacy policy</a>.</li>
+      <li><strong>Downloads.</strong> The download buttons take you to GitHub, which hosts the installers. From that point GitHub's <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">privacy statement</a> applies. To show the latest version, this site asks GitHub for public release information from its own server, without sending any data about you.</li>
+      <li><strong>The apps.</strong> UmbraStream Server and UmbraStream Player run on your own computers. Your libraries, accounts and viewing history stay there and are not sent to us. The apps only contact GitHub to check for updates and the metadata services you enable.</li>
+    </ul>
+    <p>We do not sell, share or use any data for advertising or profiling. If you have a question about your data, use the contact below.</p>
+
+    <h2 id="terms">Terms of use</h2>
+    <ul>
+      <li>UmbraStream is free for personal use under its <a href="https://github.com/MitsuriKan255/UmbraStream-Downloads/blob/main/LICENSE" rel="noopener">personal use license</a>, which governs the use of the software.</li>
+      <li>The software and this website are provided “as is”, without warranties of any kind. To the extent permitted by law, the author is not liable for damages arising from their use.</li>
+      <li>You are responsible for the media you add to your libraries and for having the rights to use it. UmbraStream does not provide or host any content.</li>
+      <li>Third-party components, such as FFmpeg and mpv, are distributed under their own licenses, included with the apps.</li>
+      <li>These terms may change; the date at the top shows the latest version.</li>
+    </ul>
+
+    <h2 id="contact">Contact</h2>
+    <p>For questions, problems or privacy requests, open an issue in the <a href="https://github.com/MitsuriKan255/UmbraStream-Downloads/issues" rel="noopener">UmbraStream-Downloads repository</a>.</p>
+  </div>
+
+  <div data-lang="es">
+    <h1>Privacidad y términos</h1>
+    <p class="updated">Última actualización: 27 de noviembre de 2026</p>
+    <nav class="toc"><a href="#privacidad">Privacidad</a><a href="#terminos">Términos de uso</a><a href="#contacto">Contacto</a></nav>
+
+    <h2 id="privacidad">Privacidad</h2>
+    <p>Esta web presenta UmbraStream y enlaza a sus descargas. Es un proyecto personal sin ánimo de lucro y está pensada para recoger los mínimos datos posibles.</p>
+    <ul>
+      <li><strong>Sin cookies, cuentas ni formularios.</strong> La web no instala cookies, no usa publicidad ni scripts de seguimiento y no te pide datos personales.</li>
+      <li><strong>Preferencia de idioma.</strong> Si cambias el idioma, tu elección se guarda solo en tu navegador (almacenamiento local). Nunca se nos envía y puedes borrarla limpiando los datos del navegador.</li>
+      <li><strong>Alojamiento.</strong> La web funciona en Cloudflare. Para servir las páginas y protegerlas de abusos, Cloudflare trata datos técnicos como tu dirección IP, el tipo de navegador y las páginas que pides. Consulta la <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">política de privacidad de Cloudflare</a>.</li>
+      <li><strong>Descargas.</strong> Los botones de descarga te llevan a GitHub, que aloja los instaladores. Desde ese momento se aplica la <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">declaración de privacidad de GitHub</a>. Para mostrar la última versión, esta web consulta a GitHub la información pública de las publicaciones desde su propio servidor, sin enviar ningún dato tuyo.</li>
+      <li><strong>Las apps.</strong> UmbraStream Server y UmbraStream Player funcionan en tus propios equipos. Tus bibliotecas, cuentas e historial se quedan ahí y no se nos envían. Las apps solo contactan con GitHub para buscar actualizaciones y con los servicios de metadatos que actives.</li>
+    </ul>
+    <p>No vendemos, cedemos ni usamos ningún dato para publicidad o perfiles. Si tienes alguna pregunta sobre tus datos, usa el contacto de abajo.</p>
+
+    <h2 id="terminos">Términos de uso</h2>
+    <ul>
+      <li>UmbraStream es gratuito para uso personal según su <a href="https://github.com/MitsuriKan255/UmbraStream-Downloads/blob/main/LICENSE" rel="noopener">licencia de uso personal</a>, que regula el uso del programa.</li>
+      <li>El programa y esta web se ofrecen «tal cual», sin garantías de ningún tipo. En la medida en que lo permita la ley, el autor no responde de los daños derivados de su uso.</li>
+      <li>Eres responsable del contenido que añades a tus bibliotecas y de tener derecho a usarlo. UmbraStream no ofrece ni aloja contenido.</li>
+      <li>Los componentes de terceros, como FFmpeg y mpv, se distribuyen con sus propias licencias, incluidas en las apps.</li>
+      <li>Estos términos pueden cambiar; la fecha de arriba indica la versión vigente.</li>
+    </ul>
+
+    <h2 id="contacto">Contacto</h2>
+    <p>Para dudas, problemas o solicitudes sobre privacidad, abre una incidencia en el <a href="https://github.com/MitsuriKan255/UmbraStream-Downloads/issues" rel="noopener">repositorio UmbraStream-Downloads</a>.</p>
+  </div>
+</main>
+
+<footer><div class="wrap"><a href="/">← UmbraStream</a></div></footer>
+<script src="/legal.js" defer></script>
+</body>
+</html>
