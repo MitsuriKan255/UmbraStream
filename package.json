@@ -38,7 +38,7 @@
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.0",
     "saxes": "^6.0.0",
-    "sharp": "^0.35.2",
+    "sharp": "^0.35.6",
     "zod": "^4.4.0"
   },
   "devDependencies": {
