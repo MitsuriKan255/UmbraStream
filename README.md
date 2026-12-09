@@ -61,6 +61,10 @@ npm run dev:web   # web UI with Vite
 
 Run the checks with `npm run typecheck` and `npm test`. The server uses Node.js, Fastify, Prisma and SQLite; the UI uses React and Vite. The macOS apps are written in Swift and the Windows apps in C#. See the [development guide](docs/DESARROLLO.md), the [architecture](docs/ARQUITECTURA.md) and the [API reference](docs/API.md) (in Spanish).
 
+## Support
+
+UmbraStream is free. If it is useful to you, you can support its development with an optional donation on [Ko-fi](https://ko-fi.com/mitsurikan255).
+
 ## Contributing
 
 Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). To report a security issue, follow the [security policy](SECURITY.md) instead of opening a public issue.

@@ -154,6 +154,11 @@ section { padding: clamp(70px, 10vw, 120px) 0 0; }
 .build p { margin-top: 8px; color: var(--muted); font-size: 15px; }
 .build .q-cmd { margin-top: 16px; align-items: flex-start; }
 
+.support { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; margin-top: 16px; padding: clamp(22px, 3vw, 30px); border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); }
+.support h3 { font-size: 20px; letter-spacing: -.03em; }
+.support p { margin-top: 8px; max-width: 620px; color: var(--muted); font-size: 15px; }
+.support .button svg { width: 18px; height: 18px; color: var(--accent); }
+
 /* Preguntas */
 .faq { margin-top: 36px; display: grid; gap: 10px; max-width: 860px; }
 .faq details { border-radius: 16px; border: 1px solid var(--line); background: var(--card); padding: 4px 22px; }
@@ -179,6 +184,7 @@ footer .links { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-left: aut
   <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.1 10.4 4v7.1H3V5.1Zm8.4-1.2L21 2.5v8.6h-9.6V3.9ZM3 12.9h7.4V20L3 18.9v-6Zm8.4 0H21v8.6l-9.6-1.4v-7.2Z"/></symbol>
   <symbol id="linux" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 17V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Zm4-7 3 2-3 2m5 1h3"/></symbol>
   <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .6 1.4.2 2.4.1 2.7.7.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0 1 12 7.3a4.4 4.4 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20Z"/></symbol>
   <symbol id="down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
 </svg>
 
@@ -268,6 +274,10 @@ cd UmbraStream &amp;&amp; npm ci &amp;&amp; cp .env.example .env
 npm run db:generate &amp;&amp; npm run db:migrate
 npm run dev:api</code><button type="button" class="q-copy" data-t="tqc3">Copy</button></div>
       </div>
+      <div class="support reveal" id="support">
+        <div><h3 data-t="tks1">Support the project</h3><p data-t="tks2">UmbraStream is free. If it is useful to you, you can support its development with an optional donation on Ko-fi.</p></div>
+        <a class="button ghost" href="https://ko-fi.com/mitsurikan255" rel="noopener"><svg><use href="#heart"/></svg><span data-t="tks3">Support on Ko-fi</span></a>
+      </div>
     </div>
   </section>
 
@@ -302,7 +312,7 @@ npm run dev:api</code><button type="button" class="q-copy" data-t="tqc3">Copy</b
     <div class="wrap">
       <div class="head reveal"><span class="kicker" data-t="t40">FAQ</span><h2 data-t="t41">Frequently asked questions.</h2></div>
       <div class="faq">
-        <details class="reveal"><summary data-t="t42">How much does it cost?</summary><p data-t="t43">Nothing. UmbraStream is free and open source, with no subscriptions or ads, and works without external services.</p></details>
+        <details class="reveal"><summary data-t="t42">How much does it cost?</summary><p data-t="t43">Nothing. UmbraStream is free and open source, with no subscriptions or ads, and works without external services. If you want to support it, donations on <a href="https://ko-fi.com/mitsurikan255" rel="noopener">Ko-fi</a> are optional.</p></details>
         <details class="reveal"><summary data-t="tos16">Is UmbraStream open source?</summary><p data-t="tos17">Yes. All the code is on GitHub under the MIT license. You can review it, build it yourself, adapt it and contribute.</p></details>
         <details class="reveal"><summary data-t="t44">Was it called NovaStream before?</summary><p data-t="t45">Yes. Since version 0.6.0 it is called UmbraStream. Existing installations update automatically and keep their accounts, libraries and progress.</p></details>
         <details class="reveal"><summary data-t="t46">Does a computer need to stay on?</summary><p data-t="t47">The computer running UmbraStream Server must be on while you watch. It can be a Mac, a PC or a small home server.</p></details>
@@ -317,7 +327,7 @@ npm run dev:api</code><button type="button" class="q-copy" data-t="tqc3">Copy</b
   <div class="wrap">
     <a class="logo" href="#"><img src="/umbra.svg" alt=""><strong>Umbra<span>Stream</span></strong></a>
     <span data-t="t52">Open-source personal media server · MIT License.</span>
-    <div class="links"><a href="https://github.com/MitsuriKan255/UmbraStream" rel="noopener" data-t="tsrc">Source code</a><a href="https://github.com/MitsuriKan255/UmbraStream/releases" rel="noopener" data-t="t53">All releases</a><a href="https://github.com/MitsuriKan255/UmbraStream/blob/main/CONTRIBUTING.md" rel="noopener" data-t="tcon">Contribute</a><a href="#descargar" data-t="tdl">Download</a><a href="/legal" data-t="tlegal">Privacy and terms</a><a href="https://github.com/MitsuriKan255/UmbraStream/issues" rel="noopener" data-t="tissue">Report a problem</a></div>
+    <div class="links"><a href="https://github.com/MitsuriKan255/UmbraStream" rel="noopener" data-t="tsrc">Source code</a><a href="https://github.com/MitsuriKan255/UmbraStream/releases" rel="noopener" data-t="t53">All releases</a><a href="https://github.com/MitsuriKan255/UmbraStream/blob/main/CONTRIBUTING.md" rel="noopener" data-t="tcon">Contribute</a><a href="https://ko-fi.com/mitsurikan255" rel="noopener" data-t="tdon">Donate</a><a href="#descargar" data-t="tdl">Download</a><a href="/legal" data-t="tlegal">Privacy and terms</a><a href="https://github.com/MitsuriKan255/UmbraStream/issues" rel="noopener" data-t="tissue">Report a problem</a></div>
   </div>
 </footer>
 

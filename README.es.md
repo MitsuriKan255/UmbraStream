@@ -60,6 +60,10 @@ Los datos de las ediciones descargables se guardan en `~/Library/Application Sup
 
 El servidor usa Node.js, Fastify, Prisma y SQLite. La interfaz usa React y Vite. Consulta la [guía de desarrollo y empaquetado](docs/DESARROLLO.md), la [arquitectura](docs/ARQUITECTURA.md) y la [referencia de la API](docs/API.md). Para publicar una versión, usa `npm run release` (detallado en la guía).
 
+## Apoyar el proyecto
+
+UmbraStream es gratis. Si te resulta útil, puedes apoyar su desarrollo con una donación opcional en [Ko-fi](https://ko-fi.com/mitsurikan255).
+
 ## Contribuir
 
 UmbraStream es Open Source. Lee la [guía para contribuir](CONTRIBUTING.md) y el [código de conducta](CODE_OF_CONDUCT.md). Para avisar de un fallo de seguridad, sigue la [política de seguridad](SECURITY.md) en lugar de abrir una incidencia pública.
