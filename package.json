@@ -33,7 +33,7 @@
     "fastify": "^5.7.0",
     "hls.js": "^1.6.0",
     "jassub": "^2.5.38",
-    "lucide-react": "^0.554.0",
+    "lucide-react": "^1.88.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.13.0",
