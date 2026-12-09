@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { installPlayer, playerAsset, playerLocation, selectUpdate, swapInstallation } from './update.mjs';
 
-const url = 'https://github.com/MitsuriKan255/UmbraStream-Downloads/releases/download/';
+const url = 'https://github.com/MitsuriKan255/UmbraStream/releases/download/';
 function release(version, type = 'macOS-universal') {
   const name = 'UmbraStream-' + version + '-' + type + '.zip';
   return { tag_name: 'v' + version, body: 'Novedades', draft: false, prerelease: true, assets: [{
@@ -23,10 +23,10 @@ test('requiere el paquete de la edición, publicado y verificable', () => {
   const draft = { ...release('0.3.9', 'macOS-universal'), draft: true };
   const invalid = release('0.3.8', 'macOS-universal');
   invalid.assets[0].browser_download_url = 'https://example.org/copia.zip';
-  const privateRepo = release('0.3.10', 'macOS-universal');
-  privateRepo.assets[0].browser_download_url = privateRepo.assets[0].browser_download_url.replace('UmbraStream-Downloads/', 'UmbraStream/');
+  const otherRepo = release('0.3.10', 'macOS-universal');
+  otherRepo.assets[0].browser_download_url = otherRepo.assets[0].browser_download_url.replace('/UmbraStream/', '/UmbraStream-Downloads/');
   const valid = release('0.3.7', 'macOS-universal');
-  assert.equal(selectUpdate([draft, invalid, privateRepo, valid], '0.3.6', 'mac').version, '0.3.7');
+  assert.equal(selectUpdate([draft, invalid, otherRepo, valid], '0.3.6', 'mac').version, '0.3.7');
   assert.deepEqual(selectUpdate([release('0.3.9', 'Windows-x64')], '0.3.6', 'mac'), { state: 'missing' });
 });
 

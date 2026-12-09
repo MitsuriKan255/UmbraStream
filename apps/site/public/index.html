@@ -140,6 +140,20 @@ section { padding: clamp(70px, 10vw, 120px) 0 0; }
 .q-copy:hover { background: #ffffff1a; }
 .q-copy:focus-visible { outline: 2px solid var(--accent-2); }
 
+/* Open source */
+.nav .gh { display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 10px; border: 1px solid var(--line-2); color: var(--muted); font-size: 13px; font-weight: 700; }
+.nav .gh:hover { color: var(--text); } .nav .gh svg { width: 17px; height: 17px; } .nav .gh span:empty { display: none; }
+.button.ghost svg { width: 18px; height: 18px; }
+.oss-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.oss-meta span { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line-2); background: #ffffff06; color: #d9d3e6; font-size: 13px; font-weight: 600; }
+.oss-meta span:empty { display: none; }
+.feature .more { grid-column: 1 / -1; margin-top: 14px; color: var(--accent-2); font-size: 14.5px; font-weight: 700; }
+.feature .more:hover { text-decoration: underline; text-underline-offset: 3px; }
+.build { margin-top: 16px; padding: clamp(22px, 3vw, 30px); border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); }
+.build h3 { font-size: 20px; letter-spacing: -.03em; }
+.build p { margin-top: 8px; color: var(--muted); font-size: 15px; }
+.build .q-cmd { margin-top: 16px; align-items: flex-start; }
+
 /* Preguntas */
 .faq { margin-top: 36px; display: grid; gap: 10px; max-width: 860px; }
 .faq details { border-radius: 16px; border: 1px solid var(--line); background: var(--card); padding: 4px 22px; }
@@ -164,14 +178,15 @@ footer .links { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-left: aut
   <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.3 3-2.5 1-1.4 1.4-2.8 1.4-2.8s-2.4-1-2.4-4.2ZM13.9 4.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5Z"/></symbol>
   <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.1 10.4 4v7.1H3V5.1Zm8.4-1.2L21 2.5v8.6h-9.6V3.9ZM3 12.9h7.4V20L3 18.9v-6Zm8.4 0H21v8.6l-9.6-1.4v-7.2Z"/></symbol>
   <symbol id="linux" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 17V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3Zm4-7 3 2-3 2m5 1h3"/></symbol>
+  <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .6 1.4.2 2.4.1 2.7.7.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></symbol>
   <symbol id="down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></symbol>
 </svg>
 
 <header class="nav">
   <div class="wrap">
     <a class="logo" href="#"><img src="/umbra.svg" alt=""><strong>Umbra<span>Stream</span></strong></a>
-    <nav><a href="#funciones" data-t="t0">Features</a><a href="#apps" data-t="t1">The apps</a><a href="#descargar" data-t="t2">Download</a><a href="#preguntas" data-t="t3">FAQ</a></nav>
-    <button class="lang" id="lang" type="button" aria-label="Español">ES</button><a class="cta" href="#descargar" data-t="t4">Download</a>
+    <nav><a href="#funciones" data-t="t0">Features</a><a href="#apps" data-t="t1">The apps</a><a href="#open-source" data-t="tos0">Open source</a><a href="#descargar" data-t="t2">Download</a><a href="#preguntas" data-t="t3">FAQ</a></nav>
+    <button class="lang" id="lang" type="button" aria-label="Español">ES</button><a class="gh" href="https://github.com/MitsuriKan255/UmbraStream" rel="noopener" aria-label="UmbraStream on GitHub"><svg><use href="#github"/></svg><span id="stars"></span></a><a class="cta" href="#descargar" data-t="t4">Download</a>
   </div>
 </header>
 
@@ -179,12 +194,12 @@ footer .links { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-left: aut
   <div class="hero">
     <div class="wrap">
       <img class="eclipse" src="/umbra.svg" alt="">
-      <span class="eyebrow"><b></b data-t="t5">Free · Self-hosted · No subscriptions</span>
+      <span class="eyebrow"><b></b><span data-t="t5">Free · Open source · Self-hosted</span></span>
       <h1 data-t="t6">Your media library,<br><em>on your own server.</em></h1>
       <p class="lead" data-t="t7">UmbraStream organizes your movies, shows, music and photos and streams them to every screen at home, with a native player that uses your hardware for decoding.</p>
       <div class="actions">
         <a class="button primary" id="hero-download" href="#descargar"><svg><use href="#down"/></svg><span>Descargar UmbraStream</span></a>
-        <a class="button ghost" href="#descargar" data-t="t8">Other systems</a>
+        <a class="button ghost" href="https://github.com/MitsuriKan255/UmbraStream" rel="noopener"><svg><use href="#github"/></svg><span data-t="t8">View on GitHub</span></a>
       </div>
       <p class="meta" id="hero-meta">&nbsp;</p>
       <div class="quarantine" id="hero-quarantine" hidden>
@@ -236,6 +251,26 @@ footer .links { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-left: aut
     </div>
   </section>
 
+  <section id="open-source">
+    <div class="wrap">
+      <div class="head reveal"><span class="kicker" data-t="tos1">Open source</span><h2 data-t="tos2">Open source, MIT licensed.</h2><p data-t="tos3">The complete source code of the server, the web app and both native apps is public on GitHub. Review it, build it yourself, report bugs or contribute improvements.</p>
+        <div class="oss-meta"><span data-t="tos4">MIT License</span><span id="oss-stars"></span><span id="oss-version"></span></div></div>
+      <div class="grid">
+        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5m8-10 5 5-5 5M14 4l-4 16"/></svg></span><h3 data-t="tos5">Read the code</h3><p data-t="tos6">Server in Node.js and TypeScript, web app in React, and native apps in Swift and C#.</p><a class="more" href="https://github.com/MitsuriKan255/UmbraStream" rel="noopener" data-t="tos7">Browse the repository →</a></article>
+        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="9" r="2.5"/><path d="M6 8.5v7M18 11.5c0 3-3 4-9.5 5.5"/></svg></span><h3 data-t="tos8">Contribute</h3><p data-t="tos9">Issues and pull requests are welcome. The contributing guide explains how to set up the project.</p><a class="more" href="https://github.com/MitsuriKan255/UmbraStream/blob/main/CONTRIBUTING.md" rel="noopener" data-t="tos10">Read the guide →</a></article>
+        <article class="feature reveal"><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span><h3 data-t="tos11">Security</h3><p data-t="tos12">Report vulnerabilities privately. Updates are verified with SHA-256 checksums before installing.</p><a class="more" href="https://github.com/MitsuriKan255/UmbraStream/security/policy" rel="noopener" data-t="tos13">Security policy →</a></article>
+      </div>
+      <div class="build reveal">
+        <h3 data-t="tos14">Build from source</h3>
+        <p data-t="tos15">Requires Node.js 22.13 or later and FFmpeg. The development guide covers packaging the native apps.</p>
+        <div class="q-cmd"><code>git clone https://github.com/MitsuriKan255/UmbraStream.git
+cd UmbraStream &amp;&amp; npm ci &amp;&amp; cp .env.example .env
+npm run db:generate &amp;&amp; npm run db:migrate
+npm run dev:api</code><button type="button" class="q-copy" data-t="tqc3">Copy</button></div>
+      </div>
+    </div>
+  </section>
+
   <section id="descargar">
     <div class="wrap">
       <div class="head reveal"><span class="kicker" data-t="t36">Download</span><h2 data-t="t37">Download UmbraStream.</h2><p data-t="t38">One installer per system with both apps. You choose what to install during setup.</p></div>
@@ -267,7 +302,8 @@ footer .links { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-left: aut
     <div class="wrap">
       <div class="head reveal"><span class="kicker" data-t="t40">FAQ</span><h2 data-t="t41">Frequently asked questions.</h2></div>
       <div class="faq">
-        <details class="reveal"><summary data-t="t42">How much does it cost?</summary><p data-t="t43">Nothing. UmbraStream is free, with no subscriptions or ads, and works without external services.</p></details>
+        <details class="reveal"><summary data-t="t42">How much does it cost?</summary><p data-t="t43">Nothing. UmbraStream is free and open source, with no subscriptions or ads, and works without external services.</p></details>
+        <details class="reveal"><summary data-t="tos16">Is UmbraStream open source?</summary><p data-t="tos17">Yes. All the code is on GitHub under the MIT license. You can review it, build it yourself, adapt it and contribute.</p></details>
         <details class="reveal"><summary data-t="t44">Was it called NovaStream before?</summary><p data-t="t45">Yes. Since version 0.6.0 it is called UmbraStream. Existing installations update automatically and keep their accounts, libraries and progress.</p></details>
         <details class="reveal"><summary data-t="t46">Does a computer need to stay on?</summary><p data-t="t47">The computer running UmbraStream Server must be on while you watch. It can be a Mac, a PC or a small home server.</p></details>
         <details class="reveal"><summary data-t="t48">Can I watch on my phone or TV?</summary><p data-t="t49">Yes, from the browser of any device on your network. On Mac and Windows, UmbraStream Player adds the native player with hardware decoding.</p></details>
@@ -280,8 +316,8 @@ footer .links { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-left: aut
 <footer>
   <div class="wrap">
     <a class="logo" href="#"><img src="/umbra.svg" alt=""><strong>Umbra<span>Stream</span></strong></a>
-    <span data-t="t52">Personal media server.</span>
-    <div class="links"><a href="https://github.com/MitsuriKan255/UmbraStream-Downloads/releases" rel="noopener" data-t="t53">All releases</a><a href="#descargar" data-t="tdl">Download</a><a href="/legal" data-t="tlegal">Privacy and terms</a><a href="https://github.com/MitsuriKan255/UmbraStream-Downloads/issues" rel="noopener" data-t="tissue">Report a problem</a></div>
+    <span data-t="t52">Open-source personal media server · MIT License.</span>
+    <div class="links"><a href="https://github.com/MitsuriKan255/UmbraStream" rel="noopener" data-t="tsrc">Source code</a><a href="https://github.com/MitsuriKan255/UmbraStream/releases" rel="noopener" data-t="t53">All releases</a><a href="https://github.com/MitsuriKan255/UmbraStream/blob/main/CONTRIBUTING.md" rel="noopener" data-t="tcon">Contribute</a><a href="#descargar" data-t="tdl">Download</a><a href="/legal" data-t="tlegal">Privacy and terms</a><a href="https://github.com/MitsuriKan255/UmbraStream/issues" rel="noopener" data-t="tissue">Report a problem</a></div>
   </div>
 </footer>
 

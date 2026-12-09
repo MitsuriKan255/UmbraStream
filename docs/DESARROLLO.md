@@ -131,7 +131,9 @@ Compila, pasa las pruebas, descarga y verifica Node.js, los motores de Prisma y 
 npm run release -- --publish
 ```
 
-Repite lo anterior. Si el árbol de git está limpio, sube `main` y la etiqueta `v<versión>` al repositorio privado, crea la release en UmbraStream-Downloads con las novedades del CHANGELOG y comprueba que el actualizador la encuentra. Añade `--prerelease` para marcarla como preliminar o `--skip-tests` para saltar las pruebas. Con `--check` se compila y verifica todo en `.cache/release` sin tocar NovaInstaller ni publicar.
+Repite lo anterior. Si el árbol de git está limpio, sube `main` y la etiqueta `v<versión>` a MitsuriKan255/UmbraStream, crea allí la release con las novedades del CHANGELOG y comprueba que el actualizador la encuentra. Añade `--prerelease` para marcarla como preliminar o `--skip-tests` para saltar las pruebas. Con `--check` se compila y verifica todo en `.cache/release` sin tocar NovaInstaller ni publicar.
+
+Hasta la 0.6.1 las releases se publicaban en repositorios de descargas aparte, y las apps instaladas los siguen consultando. Desde la 0.6.2 se publican en el repositorio del proyecto; `node scripts/bridge-release.mjs <versión> downloads` copia una versión a UmbraStream-Downloads para que las apps 0.6.0 y 0.6.1 se actualicen y pasen al repositorio nuevo. Las apps 0.5.4 y anteriores llegan por la 0.6.0 de NovaStream-Downloads.
 
 ### UmbraStream Player
 
@@ -154,7 +156,7 @@ Son los mismos pasos que sigue `npm run release`.
 
 ### Publicar una actualización a mano
 
-Incrementa la versión y añade las novedades al inicio de `CHANGELOG.md`. Tras verificar las compilaciones, sube el código al repositorio privado y crea una etiqueta y una publicación nuevas en UmbraStream-Downloads. Adjunta los ZIP, sus sumas SHA-256 y las notas de cambios. El actualizador del servidor descubre archivos terminados en `macOS-universal.zip` y `Windows-x64.zip` cuyo nombre empieza por `UmbraStream-` y la versión de la etiqueta. Mantén las etiquetas y publicaciones anteriores disponibles.
+Incrementa la versión y añade las novedades al inicio de `CHANGELOG.md`. Tras verificar las compilaciones, sube el código a MitsuriKan255/UmbraStream y crea allí una etiqueta y una publicación nuevas. Adjunta los ZIP, sus sumas SHA-256 y las notas de cambios. El actualizador del servidor descubre archivos terminados en `macOS-universal.zip` y `Windows-x64.zip` cuyo nombre empieza por `UmbraStream-` y la versión de la etiqueta. Mantén las etiquetas y publicaciones anteriores disponibles.
 
 ## Desarrollo y pruebas
 

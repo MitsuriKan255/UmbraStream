@@ -38,7 +38,7 @@ internal sealed record Preferences(int Port = 4330, string Browser = "");
 internal sealed class Tray : ApplicationContext
 {
     private const string EdgeExecutable = @"Microsoft\Edge\Application\msedge.exe";
-    private const string ReleasesUrl = "https://github.com/MitsuriKan255/UmbraStream-Downloads/releases";
+    private const string ReleasesUrl = "https://github.com/MitsuriKan255/UmbraStream/releases";
     private readonly string root = Path.Combine(AppContext.BaseDirectory, "runtime");
     private readonly string state = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NovaStream");
     private readonly HttpClient http = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false }) { Timeout = TimeSpan.FromSeconds(2) };

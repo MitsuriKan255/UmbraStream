@@ -1,22 +1,24 @@
-UmbraStream — licencia de uso personal
+MIT License
 
-Copyright (c) 2026 Mitsuri. Todos los derechos reservados.
+Copyright (c) 2026 Mitsuri
 
-Mitsuri autoriza a los destinatarios de una copia oficial a descargar, instalar,
-ejecutar y conservar una copia de respaldo de UmbraStream para su uso personal
-y no comercial.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Salvo autorización previa y por escrito del titular o cuando la ley aplicable
-lo permita, quedan reservados los derechos de modificar, adaptar o crear obras
-derivadas de UmbraStream, y de redistribuir, republicar, vender, sublicenciar o
-explotar comercialmente el código, los binarios, los recursos y la documentación
-originales del proyecto. La publicación del código para su consulta no amplía
-el permiso de uso. Los derechos de visualización y fork concedidos por las
-condiciones de GitHub se rigen por esas condiciones.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-Los componentes de terceros quedan sujetos a sus propias licencias. Esta
-licencia se aplica a las versiones distribuidas con este aviso y no altera los
-permisos concedidos bajo una licencia anterior.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
-UmbraStream se entrega tal cual, sin garantías expresas o implícitas, en la
-medida permitida por la ley aplicable.
+Third-party components distributed with UmbraStream, such as FFmpeg, mpv and
+their dependencies, are licensed under their own terms. See apps/player/licenses.

@@ -1,63 +1,70 @@
 # UmbraStream
 
-![Fotograma de la intro de UmbraStream](docs/images/umbrastream-intro.png)
+**English** · [Español](README.es.md)
 
-UmbraStream es un **servidor multimedia personal autoalojado** para películas, series, música y fotos. Organiza tus carpetas en bibliotecas, guarda el progreso de cada cuenta y permite reproducir desde el navegador o desde una ventana de aplicación.
+[![CI](https://github.com/MitsuriKan255/UmbraStream/actions/workflows/ci.yml/badge.svg)](https://github.com/MitsuriKan255/UmbraStream/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/MitsuriKan255/UmbraStream?label=release)](https://github.com/MitsuriKan255/UmbraStream/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-c4a4fb.svg)](LICENSE)
 
-[Descargas y notas de versión](https://github.com/MitsuriKan255/UmbraStream-Downloads/releases) · [Guía técnica](docs/DESARROLLO.md) · [Cambios por versión](CHANGELOG.md)
+![UmbraStream intro frame](docs/images/umbrastream-intro.png)
 
-## Instalar
+UmbraStream is a **self-hosted personal media server** for movies, TV shows, music and photos. It organises your folders into libraries, keeps playback progress for each account and plays from the browser or from a desktop app.
 
-Descarga el instalador de tu sistema desde las [releases de UmbraStream-Downloads](https://github.com/MitsuriKan255/UmbraStream-Downloads/releases/latest). Instala dos apps:
+[Website](https://umbra-stream-0203.mitsuri-account.workers.dev/) · [Releases](https://github.com/MitsuriKan255/UmbraStream/releases) · [Changelog](RELEASES.md) · [Technical guide (Spanish)](docs/DESARROLLO.md)
 
-- **UmbraStream Server**: el servidor. Aparece en la barra de menús de macOS o junto al reloj en Windows.
-- **UmbraStream Player**: la app para ver tu biblioteca sin navegador, en el mismo equipo o en otro. Escribe la dirección del servidor, inicia sesión y la app recordará los dos. En el equipo del servidor, **Abrir como app** abre el Player ya conectado.
+## Install
 
-| Sistema | Instalador | Requisitos |
+Download the installer for your system from the [website](https://umbra-stream-0203.mitsuri-account.workers.dev/) or the [latest release](https://github.com/MitsuriKan255/UmbraStream/releases/latest). It installs two apps:
+
+- **UmbraStream Server** runs the server. It lives in the macOS menu bar or next to the Windows clock.
+- **UmbraStream Player** plays your library without a browser, on the same computer or another one.
+
+| System | Installer | Requirements |
 | --- | --- | --- |
-| macOS | `UmbraStream-…-macOS.pkg` | Apple Silicon, macOS 13.5 o posterior. Instala las apps en Aplicaciones. |
-| Windows | `UmbraStream-…-Windows-Setup.exe` | Windows 11 x64, Intel o AMD. Instala en tu usuario, con accesos en el menú Inicio, sin permisos de administrador. |
+| macOS | `UmbraStream-…-macOS.pkg` | Apple Silicon, macOS 13.5 or later. |
+| Windows | `UmbraStream-…-Windows-Setup.exe` | Windows 11 x64 (Intel or AMD). Installs for your user, no administrator rights needed. |
 
-1. Abre el instalador y sigue los pasos.
-2. Abre **UmbraStream Server** y crea tu cuenta de administrador en el asistente inicial.
-3. En **Administración → Bibliotecas**, explora las carpetas del servidor o pega sus rutas. Ajusta el escaneo y los proveedores de cada biblioteca. Puedes seguir el proceso desde **Tareas**.
-4. Abre **UmbraStream Player**, o usa **Abrir en navegador** desde el icono del servidor.
+1. Run the installer.
+2. Open **UmbraStream Server** and create the administrator account in the setup wizard.
+3. In **Administración → Bibliotecas**, add your media folders.
+4. Open **UmbraStream Player**, or choose **Abrir en navegador** from the server icon.
 
-Las distribuciones incluyen el entorno del servidor y escuchan en `http://127.0.0.1:4330` por defecto. Si el equipo carece de FFmpeg y FFprobe, el primer inicio descarga una versión verificada. En caso de incidencia, abre **Mostrar logs** desde el icono.
+The server listens on `http://127.0.0.1:4330` by default. If FFmpeg and FFprobe are missing, the first launch downloads a verified build.
 
-## Qué incluye
+> The apps are not signed with an Apple or Microsoft certificate yet, so macOS Gatekeeper and Windows SmartScreen show a warning. On macOS, the website shows the command to remove the quarantine flag.
 
-- Bibliotecas, búsqueda por película o serie, recomendaciones por cuenta, favoritos y reanudación.
-- Reproducción directa, remux y transcodificación HLS. Selección de audio y subtítulos, preferencias por serie y diagnóstico de reproducción.
-- Metadatos e imágenes de archivos locales y proveedores externos. El editor permite comparar carátulas, fondos y logotipos por proveedor o subir imágenes propias.
-- Detección de duplicados, revisión de episodios, traslado de carpetas con conservación del historial e importación de actividad desde un Jellyfin local.
-- Administración de usuarios, sesiones, trabajos de escaneo, caché de transcodificación y copias de seguridad.
+## Features
 
-## Aceleración de vídeo
+- Libraries, search, per-account recommendations, favourites and resume.
+- Direct play, remux and HLS transcoding with hardware acceleration (VideoToolbox on macOS, Quick Sync or AMF on Windows).
+- Audio and subtitle selection, per-series preferences and playback diagnostics.
+- Metadata and artwork from local files and external providers, with an artwork editor.
+- Duplicate detection, episode review, folder moves that keep history, and activity import from a local Jellyfin server.
+- User, session, scan job, transcode cache and backup management.
+- Automatic, SHA-256-verified updates for both apps.
 
-| Plataforma | Motor |
-| --- | --- |
-| macOS | VideoToolbox |
-| Windows | Intel Quick Sync o AMD AMF |
+Your data stays on your computers: `~/Library/Application Support/NovaStream` on macOS and `%LOCALAPPDATA%\NovaStream` on Windows (the folder names are kept from the project's former name).
 
-Puedes comprobar el rendimiento desde **Administración → Reproducción** y **Diagnóstico de vídeo**. La disponibilidad de H.264, HEVC y AV1 hasta 2160p depende de los códecs que admitan el equipo, sus controladores y el navegador. El modo automático puede recurrir a la CPU.
+## Build from source
 
-**Mac con Intel.** La 0.3.9 es la última versión para Mac con Intel. Las versiones posteriores solo incluyen Apple Silicon y, si un Mac con Intel intenta actualizar, UmbraStream recupera la 0.3.9.
+Requirements: Node.js 22.13 or later and FFmpeg/FFprobe in your `PATH`.
 
-**Estado de pruebas.** El arranque limpio se verifica en macOS con Apple Silicon. La compilación de Windows es preliminar y queda pendiente su validación en equipos físicos.
+```bash
+git clone https://github.com/MitsuriKan255/UmbraStream.git
+cd UmbraStream
+npm ci
+cp .env.example .env
+npm run db:generate && npm run db:migrate
+npm run dev:api   # API on http://127.0.0.1:4328
+npm run dev:web   # web UI with Vite
+```
 
-## Actualizar y conservar los datos
+Run the checks with `npm run typecheck` and `npm test`. The server uses Node.js, Fastify, Prisma and SQLite; the UI uses React and Vite. The macOS apps are written in Swift and the Windows apps in C#. See the [development guide](docs/DESARROLLO.md), the [architecture](docs/ARQUITECTURA.md) and the [API reference](docs/API.md) (in Spanish).
 
-Desde la 0.3.9, el menú **Buscar actualizaciones** consulta las releases públicas de [UmbraStream-Downloads](https://github.com/MitsuriKan255/UmbraStream-Downloads/releases) y muestra la versión y sus novedades. Pulsa **Actualizar y reiniciar** para descargar el paquete, verificar su huella SHA-256 e instalarlo.
+## Contributing
 
-Desde la 0.5.0, UmbraStream Server y UmbraStream Player comprueban cada día si hay una versión nueva y se actualizan con **Actualizar y reiniciar**, sin volver a descargar el instalador.
+Contributions are welcome. Read the [contributing guide](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). To report a security issue, follow the [security policy](SECURITY.md) instead of opening a public issue.
 
-Los datos de las ediciones descargables se guardan en `~/Library/Application Support/NovaStream` en macOS y `%LOCALAPPDATA%\NovaStream` en Windows. Conserva esas carpetas al actualizar.
+## License
 
-## Desarrollo
-
-El servidor usa Node.js, Fastify, Prisma y SQLite. La interfaz usa React y Vite. Consulta la [guía de desarrollo y empaquetado](docs/DESARROLLO.md), la [arquitectura](docs/ARQUITECTURA.md) y la [referencia de la API](docs/API.md). Para publicar una versión, usa `npm run release` (detallado en la guía).
-
-## Licencia
-
-[Licencia de uso personal](LICENSE). Mitsuri conserva los derechos sobre el código y los recursos originales. Los componentes de terceros conservan sus licencias.
+[MIT](LICENSE). Third-party components such as FFmpeg and mpv keep their own licenses; see [`apps/player/licenses`](apps/player/licenses).

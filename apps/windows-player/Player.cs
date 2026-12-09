@@ -478,7 +478,7 @@ internal sealed record PlayerRelease(string Version, Uri Url, string Digest, lon
 
 internal sealed class PlayerUpdater
 {
-    private const string Repository = "MitsuriKan255/UmbraStream-Downloads";
+    private const string Repository = "MitsuriKan255/UmbraStream";
     public static string CurrentVersion => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
     private static string PreviousFile => Environment.ProcessPath + ".anterior";
 

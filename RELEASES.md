@@ -1,6 +1,12 @@
 # UmbraStream release notes
 
-English notes for each version. They are published as the description of each release in UmbraStream-Downloads (NovaStream-Downloads before 0.6.0, when UmbraStream was called NovaStream).
+English notes for each version. They are published as the description of each release in MitsuriKan255/UmbraStream (UmbraStream-Downloads for 0.6.0 and 0.6.1, and NovaStream-Downloads before that, when UmbraStream was called NovaStream).
+
+## 0.6.2
+
+- **UmbraStream is now open source** under the MIT License. The source code, releases and issues now live in [MitsuriKan255/UmbraStream](https://github.com/MitsuriKan255/UmbraStream).
+- **Updates:** UmbraStream Server and UmbraStream Player now look for new versions in the project repository. Older installations update to this version from the previous download repositories and then switch to the new one automatically.
+- Links to releases and license information in the apps now point to the project repository.
 
 ## 0.6.1
 

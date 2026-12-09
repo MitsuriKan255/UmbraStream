@@ -1,5 +1,11 @@
 # Cambios de UmbraStream (antes NovaStream)
 
+## 0.6.2
+
+- **UmbraStream es Open Source** con licencia MIT. El código, las releases y las incidencias están ahora en [MitsuriKan255/UmbraStream](https://github.com/MitsuriKan255/UmbraStream).
+- **Actualizaciones:** UmbraStream Server y UmbraStream Player buscan las versiones nuevas en el repositorio del proyecto. Las instalaciones anteriores se actualizan a esta versión desde los repositorios de descargas antiguos y después pasan al nuevo automáticamente.
+- Los enlaces de las apps a las releases y la información de licencias apuntan al repositorio del proyecto.
+
 ## 0.6.1
 
 - **UmbraStream Server (Mac):** el icono de la barra de menús es ahora el eclipse de UmbraStream en lugar del logo de NovaStream.

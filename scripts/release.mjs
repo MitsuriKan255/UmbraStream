@@ -3,7 +3,7 @@
 //
 //   npm run release -- bump 0.4.0      Cambia la versión en todos los archivos y añade su apartado a CHANGELOG.md y RELEASES.md.
 //   npm run release                    Compila, empaqueta y verifica los ZIP en ../NovaInstaller (no publica nada).
-//   npm run release -- --publish       Además sube el código al repo privado y crea la release en UmbraStream-Downloads.
+//   npm run release -- --publish       Además sube el código y crea la release en el repositorio del proyecto (MitsuriKan255/UmbraStream).
 //
 // Opciones: --skip-tests, --prerelease, --check (compila y verifica sin tocar NovaInstaller ni publicar).
 import { createHash } from 'node:crypto';
@@ -24,7 +24,7 @@ import { bundledFile, checkLicense, checkMacLibmpv, licenseFiles, prepareLibmpv,
 const root = fileURLToPath(new URL('../', import.meta.url));
 const installer = resolve(root, '..', 'NovaInstaller');
 const cache = join(root, '.cache', 'release');
-const downloadsRepo = 'MitsuriKan255/UmbraStream-Downloads';
+const downloadsRepo = 'MitsuriKan255/UmbraStream';
 const nodeVersion = 'v26.13.1';
 const dotnetChannel = '10.0';
 const args = process.argv.slice(2);
@@ -469,7 +469,7 @@ async function publish(version, notes, output, zips, installers) {
   const existing = await exec('gh', ['release', 'list', '-R', downloadsRepo, '--json', 'tagName', '--jq', '.[].tagName'], { capture: true });
   if (existing.split('\n').includes(tag)) throw new Error('La release ' + tag + ' ya existe en ' + downloadsRepo + '.');
 
-  step('Subiendo el código al repositorio privado');
+  step('Subiendo el código a ' + downloadsRepo);
   const tags = await exec('git', ['tag', '--list', tag], { capture: true });
   if (!tags.trim()) await exec('git', ['tag', '-a', tag, '-m', 'UmbraStream ' + version]);
   await exec('git', ['push', 'origin', 'HEAD:main']);

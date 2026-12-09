@@ -9,7 +9,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
-const repository = 'MitsuriKan255/UmbraStream-Downloads';
+const repository = 'MitsuriKan255/UmbraStream';
 const releases = 'https://github.com/' + repository + '/releases';
 const api = 'https://api.github.com/repos/' + repository + '/releases';
 // Los nombres de los paquetes no cambian: las versiones ya instaladas los buscan así. «macOS-universal» solo incluye Apple Silicon.

@@ -32,4 +32,4 @@ Compilaciones usadas, con su código fuente y sus scripts de compilación:
     https://github.com/zhongfly/mpv-winbuild/releases/tag/2026-11-20-ee54be6e1d
 
 Si necesitas una copia del código fuente de estas bibliotecas y no puedes obtenerla en esas direcciones,
-escribe al autor de UmbraStream a través del repositorio MitsuriKan255/UmbraStream-Downloads.
+escribe al autor de UmbraStream a través del repositorio MitsuriKan255/UmbraStream.

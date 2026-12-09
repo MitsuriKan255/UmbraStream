@@ -174,7 +174,7 @@ final class LauncherDelegate: NSObject, NSApplicationDelegate, UNUserNotificatio
                     alert.addButton(withTitle: "Abrir publicaciones")
                     alert.addButton(withTitle: "Cerrar")
                     if alert.runModal() == .alertFirstButtonReturn,
-                       let address = URL(string: "https://github.com/MitsuriKan255/UmbraStream-Downloads/releases") {
+                       let address = URL(string: "https://github.com/MitsuriKan255/UmbraStream/releases") {
                         NSWorkspace.shared.open(address)
                     }
                 default:

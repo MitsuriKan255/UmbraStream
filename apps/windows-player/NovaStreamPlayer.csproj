@@ -9,7 +9,7 @@
     <ApplicationIcon>../windows/UmbraStream.ico</ApplicationIcon>
     <AssemblyName>NovaStream Player</AssemblyName>
     <RootNamespace>NovaStreamPlayer</RootNamespace>
-    <Version>0.6.1</Version>
+    <Version>0.6.2</Version>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>

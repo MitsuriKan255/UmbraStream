@@ -590,7 +590,7 @@ struct PlayerRelease {
 }
 
 final class PlayerUpdater: Sendable {
-    static let repository = "MitsuriKan255/UmbraStream-Downloads"
+    static let repository = "MitsuriKan255/UmbraStream"
     static var currentVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0" }
 
     private static func parts(_ version: String) -> [Int]? {
